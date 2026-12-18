@@ -226,7 +226,7 @@ export class Menu {
       for(const goal of s.goals)el(score,'span',goal.includes('★')?'won':'',goal)
     }
     const shortcuts=el(body,'div','shortcuts')
-    for(const [keys,hint] of [['A S D','左 / 下 / 右闪'],['Q E','左 / 右防'],['','点按直拳 · 原地长按重拳']]){
+    for(const [keys,hint] of [['A S D','左 / 下 / 右闪'],['Q E','左 / 右防'],['','直拳瞄准点按 · 勾拳免瞄准']]){
       const group=el(shortcuts,'span')
       if(keys)for(const k of keys.split(' '))el(group,'kbd','',k)
       else glyph(group,'mouse')
@@ -270,7 +270,7 @@ export class Menu {
     if(s.firstBout){
       const group=el(panel,'div','guideSteps')
       const tips=[
-        ['aim','瞄准出拳','移动鼠标，点左键出左拳，点右键出右拳'],
+        ['aim','鼠标出拳','瞄准点按出直拳，任意位置拖动出勾拳'],
         s.firstRings?['dodge','看圈攻防','红圈点按出拳，黄圈按提示左闪 A、下闪 S、右闪 D']:
           ['shield','看盾防守','按住 Q 防左，E 防右，双盾同时按住 Q 和 E'],
         s.firstArmor?['force','先破护甲','瞄准肚皮，按住鼠标键，蓄满后松开']:

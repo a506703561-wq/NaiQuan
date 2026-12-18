@@ -20,7 +20,10 @@ export function punchCue(s,caption,move,{left,strict=false,target,goal,remaining
   const guide=upper?'向上拖':hand==='L'?'向右拖':'向左拖'
   const title=swipe?key[0]+(upper?'上勾拳':'勾拳'):kinds[move] || '直拳'
   const aim=target ? partName[target] : '瞄准奶蛙'
-  const valid=!needAim || s.aim==null || (target ? s.aim===target : !!s.aim)
+  // A gesture is graded by the button, travel and time, never the cursor.
+  // Also handle a swipe used to charge, break armor or interrupt a red ring.
+  const auto=actual==='HOOK'||actual==='UPPER'
+  const valid=!!swipe || auto || !needAim || s.aim==null || (target ? s.aim===target : !!s.aim)
   const detail=goal || (target?'瞄准'+aim:title)
   const fill=limit?Math.min(1,hold/limit):0
   let action,stage,sub=detail
@@ -47,7 +50,8 @@ export function punchCue(s,caption,move,{left,strict=false,target,goal,remaining
     stage='release';action='松开'+key+'！'
     sub=goal||title
   }
-  return [caption,action,stage==='release'?'gold':tone,remaining,{hand,key,stage,sub,fill,limit,move,swipe}]
+  if(stage==='release' && auto)sub=key[0]+kinds[actual]+' · 自动瞄准'
+  return [caption,action,stage==='release'?'gold':tone,remaining,{hand,key,stage,sub,fill,limit,move,swipe,auto}]
 }
 
 export function displayPunch(card,el,move,action,cue){

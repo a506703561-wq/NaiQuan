@@ -19,7 +19,7 @@ function icon(el,parent,id){
 
 function gestures(parent,el){
   const rail=el(parent,'section','mt-gestures')
-  el(rail,'b','mt-charge','按住 0.18 秒，拖动后松开')
+  el(rail,'b','mt-charge','免瞄准 · 按住 0.18 秒拖动')
   const map=el(rail,'div','mt-gesture-map')
   for(const [hand,name] of [['L','左'],['R','右']]){
     const side=el(map,'div','mt-gesture mt-'+hand)
@@ -30,7 +30,7 @@ function gestures(parent,el){
     el(side,'i','mt-arc mt-across')
     el(side,'b','mt-hook',name+'勾拳')
   }
-  el(rail,'span','mt-power','点按直拳  ·  原地长按 0.3 秒重拳')
+  el(rail,'span','mt-power','直拳瞄准点按  ·  原地长按 0.3 秒重拳')
 }
 
 export function showTraining(menu,s,root,el,glyph){
@@ -105,7 +105,7 @@ export function showTraining(menu,s,root,el,glyph){
   let n=0
   for(const source of m.items){
     const it={...source,desc:source.desc.replaceAll('摆拳','勾拳')}
-    if(!help && it.id==='drill_HEAVY')it.desc='左键右拖或右键左拖，满 0.18 秒松开出勾拳。原地按满 0.3 秒出重拳。'
+    if(!help && it.id==='drill_HEAVY')it.desc='勾拳免瞄准。左键右拖或右键左拖，满 0.18 秒松开。'
     const first=['lesson','spar','gym'].includes(it.id)
     const b=menu.button(first?quick:book,it,first?'mt-start':'mt-move')
     if(!first&&!help)el(b,'span','mt-num',String(++n).padStart(2,'0'))

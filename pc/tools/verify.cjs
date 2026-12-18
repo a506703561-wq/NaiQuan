@@ -48,7 +48,9 @@ module.exports = async (win, data) => {
   }
   async function tap(k){await key(k);await key(k,false)}
   async function stroke(button,ms,part,dx=0,dy=0){
-    const [x,y]=await read('checkState.points['+JSON.stringify(part)+']')
+    // Blank space near the ropes. Neither endpoint may touch the opponent.
+    const [x,y]=part ? await read('checkState.points['+JSON.stringify(part)+']')
+      : await read('[innerWidth*.085,innerHeight*.63]')
     for(const type of ['mousedown','mousemove','mouseup']){
       const end=type!=='mousedown'
       const init={clientX:x+(end?dx:0),clientY:y+(end?dy:0),button,bubbles:true}
@@ -104,10 +106,20 @@ module.exports = async (win, data) => {
     await capture('fight')
     await stroke(0,0,'BELLY')
     await wait('checkState.hitId>0 && checkState.hitMotion==="JAB"')
-    await stroke(2,360,'HEAD',0,-75)
-    await wait('checkState.hitMotion==="UPPER"')
-    await stroke(0,360,'CHEST',80,0)
-    await wait('checkState.hitMotion==="HOOK"')
+    await stroke(2,360,null,0,-75)
+    await wait('checkState.aim==="" && checkState.hitMotion==="UPPER"')
+    // Use identical openings for both gestures, independent of randomized
+    // counters on landing. An aimed jab closes the initial retreat each time.
+    await tap('Escape')
+    await wait('checkState.page==="PAUSE"')
+    await click('retry')
+    await wait('checkState.page==="PLAY" && checkState.ready')
+    await tap('Enter')
+    await wait('checkState.phase==="FIGHT" && checkState.canDash')
+    await stroke(0,0,'BELLY')
+    await wait('checkState.hitId>0 && checkState.hitMotion==="JAB" && !checkState.canDash')
+    await stroke(0,240,null,96,0)
+    await wait('checkState.aim==="" && checkState.hitMotion==="HOOK"')
     for(const k of ['A','S','D','Q','E']){
       await key(k)
       await wait('checkState.held.includes("'+k+'")')

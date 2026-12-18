@@ -50,8 +50,9 @@ object ControlsTest {
         check(tick("", "R:300:0:BELLY").strikes.single().let {
             it.type == Punch.CHARGE && it.motionType == Punch.CROSS
         })
+        val landing = f.swipeTarget
         check(tick("", "R:180:41:LEFT:-42").strikes.single().let {
-            it.type == Punch.HOOK && it.heavy && !it.left && it.part == Part.LEFT
+            it.type == Punch.HOOK && it.heavy && !it.left && it.part == landing && landing != null
         })
         check(tick("", "L:230:42:RIGHT").strikes.single().type == Punch.UPPER)
         check(tick("W", "R:290:0:CHEST").strikes.single().type == Punch.CROSS)
@@ -65,6 +66,32 @@ object ControlsTest {
         f.resumeInput()
         check(tick("", "L:300:0:HEAD").strikes.isEmpty())
         check(f.hits == before + 1)
+    }
+
+    private fun freeSwipes() {
+        for (hand in listOf("L", "R")) for (rise in listOf(0, 80)) for (ms in listOf(180, 300)) {
+            val dx = if (rise != 0) 0 else if (hand == "L") 80 else -80
+            val expected = if (rise == 0) Punch.HOOK else Punch.UPPER
+            val results = listOf("", "LEFT", "BELLY", "HEAD").map { cursor ->
+                with(Machine()) {
+                    f.drill("FREE")
+                    val target = checkNotNull(f.swipeTarget)
+                    val strike = tick("", "$hand:$ms:$rise:$cursor:$dx", aim = cursor).strikes.single()
+                    check(strike.part == target && strike.left == (hand == "L"))
+                    check(strike.motionType == expected && f.hitMotion == expected)
+                    check(f.hits == 1 && f.hitPart == target)
+                    strike.part
+                }
+            }
+            check(results.distinct().size == 1)
+        }
+        with(Machine()) {
+            f.drill("FREE")
+            for (release in listOf("L:300:0::0","R:180:0::65","L:179:60::0","L:240:0::41")) {
+                check(tick("", release).strikes.single().part == null)
+            }
+            check(f.hits == 0)
+        }
     }
 
     private fun gestures() {
@@ -139,7 +166,7 @@ object ControlsTest {
             repeat(360) { if (coach.showing) coach.preview(f, dt) }
             check(!coach.showing)
             when (skill) {
-                GymSkill.HEAVY -> tick("", "L:180:0:HEAD:42")
+                GymSkill.HEAVY -> tick("", "L:180:0::42")
                 GymSkill.GUARD -> {
                     tick("", "L:40:0:HEAD")
                     check(f.hitBlocked && !coach.passed)
@@ -158,7 +185,7 @@ object ControlsTest {
                 }
                 GymSkill.SPRING -> {
                     tick("", "L:70:0:BELLY")
-                    tick("", "R:230:70:CHEST")
+                    tick("", "R:230:70::0")
                 }
                 GymSkill.CHAIN -> {
                     waitFor { f.followReady }
@@ -167,21 +194,21 @@ object ControlsTest {
                         val ms = if (f.nextPunch == Punch.CROSS) 50 else 350
                         val rise = if (f.nextPunch == Punch.UPPER) 75 else 0
                         val dx = if (f.nextPunch != Punch.HOOK) 0 else if (hand == "L") 70 else -70
-                        tick("", "$hand:$ms:$rise:BELLY:$dx")
+                        tick("", "$hand:$ms:$rise:${if (ms < 180) "BELLY" else ""}:$dx")
                     }
                 }
                 GymSkill.PRESS -> {
-                    tick("", "L:325:60:HEAD")
-                    tick("", "R:320:0:HEAD:-65")
+                    tick("", "L:325:60::0")
+                    tick("", "R:320:0::-65")
                 }
                 GymSkill.SHAKE -> for (hand in "LRL")
-                    tick("", "$hand:320:0:HEAD:${if (hand == 'L') 65 else -65}")
-                GymSkill.ARMOR -> tick("", "L:310:0:BELLY")
+                    tick("", "$hand:320:0::${if (hand == 'L') 65 else -65}")
+                GymSkill.ARMOR -> tick("", "L:310:0::70")
                 GymSkill.TARGET -> {
                     waitFor { f.followReady }
                     tick("", "L:290:0:${f.ring}")
                     check(!coach.passed)
-                    tick("", "R:330:0:${f.ring}")
+                    tick("", "R:330:60::0")
                 }
                 GymSkill.ESCAPE -> for (key in "ADADAD") tick(key.toString())
                 GymSkill.BREACH -> {
@@ -198,7 +225,7 @@ object ControlsTest {
                 GymSkill.READ -> {
                     tick("", "R:50:0:HEAD")
                     check(f.readCleared == 0)
-                    tick("", "L:80:0:BELLY")
+                    tick("", "L:210:0::70")
                     waitFor { f.dodge == Dodge.DUCK }
                     waitFor("S") { f.readCleared == 2 }
                     waitFor { f.dodge == Dodge.LEAN }
@@ -280,6 +307,7 @@ object ControlsTest {
         keyboard()
         mouse()
         gestures()
+        freeSwipes()
         sequence()
         lesson()
         GymSkill.entries.forEach(::practice)

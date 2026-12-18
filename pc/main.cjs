@@ -86,6 +86,7 @@ function start() {
     console.log('Graphics',app.getGPUFeatureStatus().webgl2)
   }
   ipcMain.handle('ring',(evt,line)=>{
+    if(leaving || !win || win.isDestroyed())return null
     if(evt.sender!==win.webContents || typeof line!=='string' || line.length>1024 ||
        /[\r\n]/.test(line) || !/^(s$|[ta]\t)/.test(line)) throw new Error('无效输入')
     return new Promise((resolve,reject)=>{

@@ -42,7 +42,7 @@ object CampaignTest {
             choose("story_5")
             check(state()["fightId"] == null)
             val detail = (state()["menu"] as Map<*, *>)["detail"].toString()
-            check(listOf("鼠标", "左键", "右键", "红圈", "黄圈").all { it in detail })
+            check(listOf("鼠标", "左键", "右键", "红圈", "黄圈", "免瞄准").all { it in detail })
             choose("rings")
             val classic = (state()["menu"] as Map<*, *>)["detail"].toString()
             check("Q" in classic && "E" in classic && "黄圈" !in classic)

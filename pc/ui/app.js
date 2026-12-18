@@ -1,4 +1,4 @@
-import {motion,dragDirection} from './gesture.js'
+import {motion} from './gesture.js'
 import * as THREE from 'three'
 import { Fighter } from './fighter.js'
 import { Stage } from './stage.js'
@@ -68,7 +68,10 @@ function accept(result,clicked=false){
 }
 async function request(line,clicked=false){
   busy=true
-  try {accept(await window.ring.send(line),clicked)}
+  try {
+    const result=await window.ring.send(line)
+    if(result)accept(result,clicked)
+  }
   catch(error){fail(error)}
   finally{
     busy=false
@@ -131,7 +134,7 @@ window.addEventListener('mousedown',e=>{
   if(!playing() || (e.button!==0 && e.button!==2))return
   e.preventDefault()
   sight.point(e)
-  held.set(e.button===0?'L':'R',{time:performance.now(),x:e.clientX,y:e.clientY,part:sight.find()})
+  held.set(e.button===0?'L':'R',{time:performance.now(),x:e.clientX,y:e.clientY})
 })
 window.addEventListener('mouseup',e=>{
   if(!playing() || (e.button!==0 && e.button!==2))return
@@ -142,20 +145,13 @@ window.addEventListener('mouseup',e=>{
   const ms=Math.max(0,performance.now()-start.time)
   const {x,y}=deltaOf(start)
   const type=motion(left,ms,x,y)
-  const part=impactTarget(start,type,sight.find())
+  const part=sight.find()
   if(queue.length<8)queue.push({left,type,part,heavy:ms>=300,raw:[hand,ms,-y,part,x].join(':')})
   sound.play('punch')
 })
 function deltaOf(start){
   if(!start)return null
   return {x:(sight.x-start.x)*1080/innerHeight, y:(sight.y-start.y)*1080/innerHeight}
-}
-function impactTarget(start,type,end){
-  // Anchor deliberate swipes at the initial target. Moving rings always
-  // score on release. A swipe onto a prompted body part can land there too.
-  if(!start.part || current.follow==='TARGET' || !['HOOK','UPPER'].includes(type))return end
-  if(end && end===sight.primary)return end
-  return start.part
 }
 function hold(hand,now){
   const p=held.get(hand)
@@ -182,18 +178,18 @@ function frame(now){
   menu.model(s,dt)
   fighter.update(s,dt,time)
   const live=playing() && !busy && fighter.current && !nextAction
-  if(live)s.punches=queue.splice(0)
+  if(live){
+    s.punches=queue.splice(0)
+    // Resolve when dispatching, after any preceding tick (including a moving
+    // ring change) has finished. The JVM independently validates each swipe.
+    for(const p of s.punches)if(p.type==='HOOK'||p.type==='UPPER')p.part=s.swipeTarget
+  }
   stage.update(s,dt,time)
   camera.updateMatrixWorld()
   fx.update(s,dt,time)
   if(playing()){
     sight.project(s)
     s.aim=sight.find()
-    for(const [hand,start] of held){
-      const drag=hand==='L'?dragL:dragR
-      const dir=dragDirection(hand==='L',drag.x,drag.y)
-      if(dir){s.aim=impactTarget(start,dir,s.aim);break}
-    }
     sight.draw(s)
     if(live){
       const delta=Math.min(.10,Math.max(.0001,(now-lastTick)/1000))

@@ -2,6 +2,25 @@ package dev.naiquan
 
 import kotlin.math.abs
 
+// Hand and path come from the gesture. Use the same live release target for
+// the glove animation and combat. The fight still judges timing, guard,
+// range, charge, hand and trajectory independently.
+internal val Fight.swipeTarget: Part?
+    get() {
+        if (canDash) return null // Only a dash straight can catch a retreat.
+        if (surge?.kind == TrailBoss.ECHO) return Part.CHEST
+        readPart?.let { return it }
+        ring?.let { return it }
+        opening?.let { return it }
+        if (level == 0 && drill.isEmpty()) {
+            if (lesson == 5) return Part.HEAD
+            if (lesson == 6) return Part.BELLY
+        }
+        if (drill == "GUARD") return Part.BELLY
+        return comboAim ?: weakPhaseTarget ?: armorPart ?: weak ?:
+            if (blocks(Part.HEAD)) Part.BELLY else Part.HEAD
+    }
+
 /**
  * One instance per active bout. Keys describe the current pose. Each release
  * describes a single stroke, including a click between two display frames.
@@ -14,7 +33,7 @@ internal class PcControls {
     private var straights = 0
 
     /** L:heldMs:rise:part[:dx]. Both deltas are in pixels at a 1080-high viewport.
-     * Positive rise is up, positive dx is right. An explicit empty part is a miss. */
+     * Positive rise is up, positive dx is right. An empty part misses on straight punches. */
     private fun release(f: Fight, event: String, aim: String): Strike? {
         val fields = event.split(':', limit = 5)
         val left = when (fields[0]) {
@@ -35,9 +54,10 @@ internal class PcControls {
             left -> Punch.JAB
             else -> Punch.CROSS
         }
-        val target = fields.getOrElse(3) { aim }
-        val part = Part.entries.firstOrNull { it.name == target }
-            ?.takeUnless { f.canDash && !move.isStraight }
+        val part = if (move.isStraight) {
+            val target = fields.getOrElse(3) { aim }
+            Part.entries.firstOrNull { it.name == target }
+        } else f.swipeTarget
         val ringHit = part != null && part == f.ring
         val charged = held >= 300f
         return Strike(

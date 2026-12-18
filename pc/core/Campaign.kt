@@ -57,7 +57,7 @@ data class Bout(val id:Int, val form:Int, val name:String, val scene:String, val
             Stat.FOCUS -> "打脸颊的菱形或反击金圈，两处都算命中弱点。"
             Stat.CRIT -> "重拳打露出的菱形，或用普通拳打金圈，都能暴击。"
             Stat.HEAVY -> "按住左键右拖或右键左拖，满 0.18 秒松开。原地按满 0.3 秒也算重击。"
-            Stat.COMBO -> "点左键打肚皮，再瞄准胸口按住右键向上拖，松开打上勾拳。"
+            Stat.COMBO -> "左键点肚皮，再按住右键向上拖，松开出上勾拳，无需瞄准。"
             Stat.LAUNCH -> if(armor>0) "先打碎${base.label}护甲，再用重拳打露出的弱点。"
                 else "用重拳打${base.label}的菱形。触发追打时，完成追打再击飞。"
             Stat.EVADE -> "防守条进入金段再侧闪，随即打反击金圈。"

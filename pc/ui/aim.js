@@ -156,7 +156,7 @@ export class Sight {
     const hint=release?'松开！':cue?.stage==='charging'?'蓄力中':
       cue?.stage==='draw'?s.punchPrompt[1]:cue?.stage==='cancel'?'按 F 取消':
       cue?.stage==='aim'?cue.sub:''
-    const text=[labels[s.aim],hint].filter(Boolean).join(' · ')
+    const text=[cue?.auto||cue?.swipe?'':labels[s.aim],hint].filter(Boolean).join(' · ')
     if(text && s.readRing!=='EVADE' && (!s.surge || s.surge.kind==='ECHO')){
       let baseline=y+32*u
       // Allow space for the shrinking halo plus the text outline.

@@ -10,7 +10,7 @@ private enum class Screen {
 }
 
 private typealias Panel = Map<String, Any?>
-private const val AIM = "移动鼠标瞄准，点左键出左拳，点右键出右拳。"
+private const val AIM = "鼠标左键出左拳，右键出右拳。直拳瞄准点按，勾拳和上勾拳免瞄准。"
 
 internal val SoulGlove.color get() = when (this) {
     SoulGlove.PRACTICE -> "pearl"
@@ -597,8 +597,8 @@ internal class Game(dir: File, today: () -> Long = { LocalDate.now().toEpochDay(
             item("gym", "训练场", "选一招看示范，或找奶蛙陪练。"),
             item("rings", "当前 · $rules", "${defend}点击切换规则。"),
             item("drill_READ", "看圈攻防", "打红圈，黄圈按 A 左闪、S 下闪或 D 右闪，金圈出现就反击。"),
-            item("drill_HEAVY", "左右勾拳", "按住左键向右拖、右键向左拖，满 0.18 秒松开。"),
-            item("drill_SPRING", "上勾拳", "按住左键或右键向上拖，满 0.18 秒松开，打出对应上勾拳。"),
+            item("drill_HEAVY", "左右勾拳", "无需瞄准。左键右拖、右键左拖，按满 0.18 秒松开。"),
+            item("drill_SPRING", "上勾拳", "无需瞄准。按住左键或右键上拖，按满 0.18 秒松开。"),
             item("drill_ESCAPE", "摆脱眩晕", "交替按 A、D 或交替点击左右键，共 6 次。"),
             item("drill_FINISH", "拳域与终结", "能量满按空格。击倒后连打，最后长按到拳套亮金再松开。")
         ), detail = "Q 左防 · E 右防 · Q + E 双防 · 按住 T 挑衅")
@@ -636,7 +636,7 @@ internal class Game(dir: File, today: () -> Long = { LocalDate.now().toEpochDay(
                 val forfeit = f.trail?.master == true && !f.resolved
                 add(item("home", if (forfeit) "认输并返回主页" else "返回主页",
                     if (forfeit) "抢店失败，本次远征结束" else "", accent = if (forfeit) "red" else ""))
-            }, detail = "$tip$goals\n点左、右键出拳 · 左键右拖、右键左拖出勾拳 · 向上拖出上勾拳\nA 左闪 · S 下闪 · D 右闪 · Q 左防 · E 右防")
+            }, detail = "$tip$goals\n直拳瞄准点按 · 勾拳免瞄准，左键右拖、右键左拖，向上拖出上勾拳\nA 左闪 · S 下闪 · D 右闪 · Q 左防 · E 右防")
     }
 
     private fun result(f: Fight): Panel {

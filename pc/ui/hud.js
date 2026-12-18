@@ -211,7 +211,7 @@ const plate = vitals('you', '耐力', '能量') + vitals('foe', '破韧', '怒�
   '<div class="nq-mousepad"><i class="nq-badge" data-icon="mouse"></i><div class="nq-note"><div class="nq-goals" data-h="note"></div>' +
   '<div class="nq-mouse"><kbd data-key="L">左键</kbd> / <kbd data-key="R">右键</kbd> 点按直拳 · 长按蓄力</div>' +
   '<div class="nq-swipe-keys"><span><i></i><u></u>左勾</span><span><i></i><u></u>右勾</span>' +
-  '<span><i></i><i></i><u></u>上勾</span></div><div>按住拖动，松开出拳　<kbd>F</kbd> 取消</div></div></div>' +
+  '<span><i></i><i></i><u></u>上勾</span></div><div>勾拳免瞄，拖后松开　<kbd>F</kbd> 取消</div></div></div>' +
   instruction('tip', '') + instruction('call', 'side') +
   '<div class="nq-tag" data-h="tag"></div><div class="nq-effect" data-h="effect"></div>' +
   '<div class="nq-kanji" data-h="chant" lang="ja"></div>' +

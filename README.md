@@ -4,13 +4,13 @@
 
 <p align="center">在 Windows 或 PICO 上玩一场肉鸽拳击。进店问老板能不能打折，结果老板亮了血条。</p>
 
-<p align="center"><a href="https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.5/NaiQuan-PC-1.8.5-win-x64.zip"><b>下载 Windows 键鼠版</b></a> · <a href="pc/README.md">PC 玩法</a> · <a href="https://github.com/a506703561-wq/NaiQuan/releases/tag/v1.8.2"><b>PICO APK 和素材包</b></a> · <a href="#从源码构建">从源码构建</a> · <a href="ASSETS.md">素材授权</a> · <a href="https://github.com/a506703561-wq/NaiQuan/issues">反馈问题</a></p>
+<p align="center"><a href="https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.6/NaiQuan-PC-1.8.6-win-x64.zip"><b>下载 Windows 键鼠版</b></a> · <a href="pc/README.md">PC 玩法</a> · <a href="https://github.com/a506703561-wq/NaiQuan/releases/tag/v1.8.2"><b>PICO APK 和素材包</b></a> · <a href="#从源码构建">从源码构建</a> · <a href="ASSETS.md">素材授权</a> · <a href="https://github.com/a506703561-wq/NaiQuan/issues">反馈问题</a></p>
 
 ![奶蛙和擂台](docs/images/landscape.jpg)
 
 ## Windows 键鼠版
 
-[下载 1.8.5 免安装 ZIP](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.5/NaiQuan-PC-1.8.5-win-x64.zip)，完整解压，双击 **奶拳.exe**。鼠标点按出直拳，按住向内拖出勾拳，向上拖出上勾拳。A、S、D 闪避，Q、E 格挡。奶镜支持离线摄像头面捕。自由对战按胜利记录解锁。[完整键位和构建方法](pc/README.md)
+[下载 1.8.6 免安装 ZIP](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.6/NaiQuan-PC-1.8.6-win-x64.zip)，完整解压，双击 **奶拳.exe**。瞄准点按出直拳，任意位置按住向内拖出勾拳，向上拖出上勾拳。A、S、D 闪避，Q、E 格挡。奶镜支持离线摄像头面捕。自由对战按胜利记录解锁。[完整键位和构建方法](pc/README.md)
 
 ## PICO 版
 
