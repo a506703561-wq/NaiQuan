@@ -1,0 +1,72 @@
+/* Ink expedition map. The hand-painted background remains legible under all three stops. */
+#menu .nqAtlas{
+  --black:#102022;--hot:#b22719;--u:min(1vw,1.76vh);
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  background:#efbf72 url("art/route-map.png") center/cover;color:var(--black);
+  font:700 clamp(12px,calc(var(--u)*1.18),32px)/1.4 "Microsoft YaHei UI",sans-serif;isolation:isolate
+}
+.nqAtlas .rtArt{display:block;flex:none;width:3em;aspect-ratio:1;background:url("art/route-atlas.png") no-repeat 0 0 / 300% 305%;filter:drop-shadow(0 .12em .09em #43251677)}
+.nqAtlas .rtHead,.nqAtlas .rtFoot{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 4vw;color:#fff6df}
+.nqAtlas .rtHead{height:14vh;background:linear-gradient(#091713d9,transparent)}
+.nqAtlas .rtTitle,.nqAtlas .rtBack,.nqAtlas .rtTool{display:flex;align-items:center;gap:.72em}
+.nqAtlas .rtTitle .rtArt{width:4.25em}
+.nqAtlas h1,.nqAtlas h2{margin:0;font-size:2.3em;letter-spacing:.05em;transform:skew(-7deg);font-weight:1000;color:#fff7ce;text-shadow:.06em .09em #301d11,0 0 .21em #211008}
+.nqAtlas .rtResources{font-size:1.13em;background:#18221cec;padding:.4em 1.25em;border-radius:2em;box-shadow:0 0 0 1px #edc96c}
+#menu .nqAtlas .rtBack{padding:.55em 1.7em;background:var(--blueBrush)}
+.nqAtlas .rtGuide{max-width:90%;text-align:center;color:#351801;line-height:1.45;font-size:1.08em;font-weight:900;background:linear-gradient(90deg,transparent,#ffe5a3ec 7% 93%,transparent);padding:.25em 4em;text-shadow:0 1px #fff4c5}
+.nqAtlas .rtGuide.rtLong{font-size:.96em}
+.nqAtlas .rtBoard{width:94vw;min-height:0;flex:1;display:flex;align-items:center;justify-content:center}
+.nqAtlas .rtRoad{position:relative;width:66%;height:99%}
+#menu .nqAtlas .rtRoad>svg{position:absolute;inset:0;width:100%;height:100%;stroke:#9f341b;stroke-width:.6;stroke-dasharray:1.1 1.4;filter:drop-shadow(0 0 2px #ffecaa);pointer-events:none}
+#menu .nqAtlas .rtNode{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;width:19%;cursor:pointer}
+.nqAtlas .rtToken{width:min(10vw,12.6vh);aspect-ratio:1;display:grid;place-items:center;position:relative;filter:drop-shadow(0 .2em .14em #30160060);transition:transform .22s}
+.nqAtlas .rtToken:before{content:"";position:absolute;inset:0;background:url("art/seals.png") 0 100% / 200% 200% no-repeat}
+.nqAtlas [data-tone=red]:before{background-position:0 0}
+.nqAtlas [data-tone=iron]:before{background-position:100% 100%}
+.nqAtlas .here .rtToken b{color:#ffdd78}
+.nqAtlas .rtToken b{position:relative;font:1000 3.9vh/1.33 "Segoe UI";color:#fff7c9;transform:skew(-6deg);text-shadow:0 2px 3px #291711}
+.nqAtlas .rtCaption{display:flex;align-items:center;justify-content:center;gap:.18em;color:#fff5cd;margin-top:-.68em;position:relative;font-weight:800;min-width:8em;padding:.51em 1.4em;background:var(--blueBrush);font-size:.86em;white-space:nowrap}
+.nqAtlas .rtCaption .rtArt{width:2em}
+.nqAtlas .here .rtCaption{color:#2c1b10;background:var(--goldBrush)}
+.nqAtlas .current .rtToken{transform:scale(1.16);filter:drop-shadow(0 .15em .15em #60210377) drop-shadow(0 0 .4em #fff6a1)}
+.nqAtlas .rtAside{position:relative;width:28%;margin-left:3%;display:flex;flex-direction:column;gap:.58em;align-items:center;justify-content:center;color:#fff3cf;text-align:center;background:#09161b url("art/paper.png") center/100% 100%;box-shadow:0 .6em 1.8em #25110588;border-radius:.25em;padding:2.2em 1.3em}
+.nqAtlas .rtAside>.rtArt{width:min(10vw,15vh)}
+.nqAtlas .rtAside h2{font-size:2em;color:#ffdc69}
+.nqAtlas .rtStatus,.nqAtlas .rtSeal{color:#7bf4d0;font-size:1.1em}
+.nqAtlas .rtStops{display:grid;gap:1.1em;margin:.55em auto}
+.nqAtlas .rtStop{display:flex;text-align:left;align-items:center;gap:.9em}
+.nqAtlas .rtStop b,.nqAtlas .rtStop small{display:block;font-size:1.13em}
+.nqAtlas .rtStop small{color:#f5cf80;font-size:.9em}
+#menu .nqAtlas .rtGo,#menu .nqAtlas .rtReturn{background:var(--goldBrush);font-weight:900;padding:.85em 2.55em;text-align:center;font-size:1.1em;color:#201809}
+#menu .nqAtlas .rtGo:disabled{filter:grayscale(1)}
+.nqAtlas .rtFoot{justify-content:center;gap:4vw;min-height:11.5vh;background:#0a171aea;border-top:2px solid #eaa835}
+#menu .nqAtlas .rtTool{font-size:1.04em;max-width:27vw;min-height:2.4em}
+#menu .nqAtlas .rtTool svg{color:#ffcf56}
+.nqAtlas .rtTool small{display:block;font-size:.78em;color:#d1deea}
+#menu .nqAtlas .abandon{color:#ff8e7f}
+#menu .nqAtlas button:enabled:is(:hover,:focus-visible){filter:brightness(1.18);color:#ffda69}
+#menu .nqAtlas .rtGo:enabled:hover,#menu .nqAtlas .rtReturn:hover{color:#9c2812;transform:scale(1.06)}
+#menu .nqAtlas .rtLane{width:30.5%;margin:0 1%;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:95%}
+.nqAtlas .rtSymbol{display:grid;place-items:center;margin:auto}
+.nqAtlas .rtSymbol .rtArt{width:min(18vw,27vh);filter:drop-shadow(0 .53em .16em #5320114a);transition:transform .2s ease}
+.nqAtlas .rtLane:is(:hover,:focus-visible) .rtArt{transform:translateY(-.4em) scale(1.13) rotate(-4deg)}
+.nqAtlas .rtNotice{width:100%;height:47%;position:relative;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;color:#fff7db;filter:drop-shadow(0 .4em .5em #53240466);padding:0 1em .55em}
+.nqAtlas .rtNotice:before{content:"";position:absolute;inset:0;z-index:-1;background:url("art/paper.png") 50% / 100% 100%;clip-path:polygon(0% 5%,100% 0%,98% 15%,99% 28%,97% 79%,98% 94%,84% 97%,76% 95%,43% 99%,29% 96%,4% 98%,2% 88%,3% 78%,2% 65%,3% 52%,1% 50%,2% 29%)}
+.nqAtlas .rtRibbon{font-size:1.3em;background:var(--goldBrush);padding:.8em .48em;width:106%;color:#26130a;transform:rotate(-2deg);margin-top:-1.1em}
+.nqAtlas .rtRibbon span{font-size:.77em;color:#922813;margin-right:.7em}
+.nqAtlas .rtNotice strong{font-size:1.06em}
+.nqAtlas .rtNotice small{font-size:.92em;color:#85edda}
+.nqAtlas .rtNotice em{color:#ffdc67;font-size:1.2em;font-weight:900}
+@media(max-width:1000px),(max-height:600px){
+  .nqAtlas .rtHead{padding:0 2vw}
+  .nqAtlas h1{font-size:1.9em}
+  .nqAtlas .rtResources,.nqAtlas .rtGuide{font-size:1em}
+  .nqAtlas .rtAside{gap:.34em;padding:1.55em .85em}
+  .nqAtlas .rtAside>.rtArt{width:min(8vw,12vh)}
+  .nqAtlas .rtStops{gap:.5em}
+  .nqAtlas .rtCaption{font-size:.8em}
+}
+@media(prefers-reduced-motion:no-preference){
+  .nqAtlas .rtSymbol{animation:rtDrift 3s ease-in-out infinite alternate}
+  @keyframes rtDrift{to{transform:translateY(-.42em)}}
+}

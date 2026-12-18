@@ -436,7 +436,7 @@ export class Stage {
         const t = this.now;
         const id = venueFor(s, bout);
         if (this.wanted !== id) this.venue(id);
-        this.world.visible = !s.knockout?.sky && (!s.surge || s.surge.retreating || !bout);
+        this.world.visible = !s.displayRoom && !s.knockout?.sky && (!s.surge || s.surge.retreating || !bout);
         if (this.ring) this.ring.visible = id !== 23 && id !== 24 && id !== 25;
         this.dust.visible = id !== 6 && id !== 17;
         this.dust.position.set(.23 * Math.sin(t * .66), .24 * Math.sin(t * .53), 0);

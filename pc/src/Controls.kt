@@ -1,5 +1,7 @@
 package dev.naiquan
 
+import kotlin.math.abs
+
 /**
  * One instance per active bout. Keys describe the current pose. Each release
  * describes a single stroke, including a click between two display frames.
@@ -11,9 +13,9 @@ internal class PcControls {
     private var sincePunch = 1f
     private var straights = 0
 
-    /** Format L:heldMs:upwardPixels:part[:W]. An explicit empty part is a miss,
-     * even if the cursor is already back over the opponent on the next frame. */
-    private fun release(f: Fight, event: String, keys: String, aim: String): Strike? {
+    /** L:heldMs:rise:part[:dx]. Both deltas are in pixels at a 1080-high viewport.
+     * Positive rise is up, positive dx is right. An explicit empty part is a miss. */
+    private fun release(f: Fight, event: String, aim: String): Strike? {
         val fields = event.split(':', limit = 5)
         val left = when (fields[0]) {
             "L" -> true
@@ -23,11 +25,15 @@ internal class PcControls {
         val held = fields.getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f }
             ?: return null
         val rise = fields.getOrNull(2)?.toFloatOrNull()?.takeIf { it.isFinite() } ?: return null
-        val up = fields.getOrNull(4)?.let { it == "W" } ?: ('W' in keys)
+        val dx = fields.getOrElse(4) { "0" }.toFloatOrNull()?.takeIf { it.isFinite() } ?: return null
+        val inward = if (left) dx else -dx
+        // Match ui/gesture.js. An upward diagonal wins a tie. Outward drags
+        // and stationary presses cannot stand in for a hook.
         val move = when {
-            held < 180f -> if (left) Punch.JAB else Punch.CROSS
-            up || rise >= 42f -> Punch.UPPER
-            else -> Punch.HOOK
+            held >= 180f && rise >= 42f && rise >= abs(dx) -> Punch.UPPER
+            held >= 180f && inward >= 42f && inward > abs(rise) -> Punch.HOOK
+            left -> Punch.JAB
+            else -> Punch.CROSS
         }
         val target = fields.getOrElse(3) { aim }
         val part = Part.entries.firstOrNull { it.name == target }
@@ -38,7 +44,7 @@ internal class PcControls {
             type = if (charged) Punch.CHARGE else move,
             part = part,
             left = left,
-            heavy = held >= 180f,
+            heavy = charged || !move.isStraight,
             ring = if (ringHit) f.ringIndex else -1,
             targetHit = ringHit && f.follow == Follow.TARGET && f.followReady,
             dash = f.canDash && part != null && move.isStraight,
@@ -56,7 +62,7 @@ internal class PcControls {
             if (it.kind != TrailBoss.ECHO || it.settling || it.depleted || it.releaseAge < 0f)
                 return emptyList()
         }
-        val releases = events.mapNotNull { release(f, it, keys, aim) }
+        val releases = events.mapNotNull { release(f, it, aim) }
         if (releases.isEmpty()) return emptyList()
         // Two gloves landing on the same frame count as one contact. Keep the
         // actual part and trajectory for each glove when judging aimed combos.
@@ -74,7 +80,7 @@ internal class PcControls {
         }
         // Same alternation window as the original hand detector.
         straights = when {
-            !first.motionType.isStraight || first.dash || first.part == null -> 0
+            !first.type.isStraight || first.dash || first.part == null -> 0
             sincePunch < .36f && lastLeft != first.left -> straights + 1
             else -> 1
         }

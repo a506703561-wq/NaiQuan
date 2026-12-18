@@ -36,7 +36,7 @@ object CampaignTest {
                 }
             }
             tick("R:80:0:HEAD")
-            tick("R:210:0:BELLY")
+            tick("R:300:0:BELLY")
             act("skip")
             check(state()["page"] == "RESULT")
             choose("story_5")

@@ -71,6 +71,7 @@ internal fun fightState(f: Fight): Map<String, Any?> = with(f) {
         "targetFrom" to targetFrom, "targetTo" to targetTo, "targetT" to targetT,
         "nextPunch" to nextPunch, "nextLeft" to nextLeft, "combo" to combo,
         "comboStep" to comboStep, "comboTime" to comboTime, "comboAim" to comboAim,
+        "comboTrack" to comboTrack, "comboLastMotion" to comboLastMotion,
         "comboRemaining" to comboRemaining, "opening" to opening, "openingFraction" to openingFraction,
         "weak" to weak, "weakPhaseTarget" to weakPhaseTarget, "rallyTip" to rallyTip,
         "readRings" to readRings, "readRing" to readRing, "readPart" to readPart,

@@ -1,0 +1,120 @@
+/* The desk, book and individual illustrations are painted game assets.
+   All live controls remain real buttons in the game's normal input path. */
+#menu .mt-book{
+  --mt-red:#a42a20;--mt-blue:#112238;--mt-aqua:#006862;
+  position:absolute;inset:0;background:#101f35 url("art/training-book.png") center / 100% 100% no-repeat;
+  color:var(--mt-blue);font-size:clamp(12px,min(1.23vw,2.21vh),38px)
+}
+.mt-feature{position:absolute;left:2%;top:10%;width:28%;text-align:center;color:#fffbde;text-shadow:0 .16em .28em #091426;display:grid;justify-items:center}
+.mt-feature h1{margin:0;font-size:2.9em;font-weight:950;letter-spacing:.05em;transform:rotate(-4deg) skew(-10deg);color:#ffd257;text-shadow:0 .085em #a22918,0 .15em .08em #010717;line-height:1.5}
+.mt-hero{display:flex;justify-content:center;align-items:center;position:relative;width:100%;height:29vh;margin:2vh 0}
+.mt-sticker{display:block;aspect-ratio:1;flex:none;background:url("art/training-moves.png") 0 0 / 412% 412% no-repeat}
+.mt-hero .mt-sticker{width:min(29vh,20vw);filter:drop-shadow(0 .58em .55em #01081494);animation:mt-hit .24s cubic-bezier(.28,.79,.4,1.31)}
+.mt-label{font-size:1.64em;line-height:1.36;font-weight:950;transform:skew(-8deg);color:#7ef7e1}
+.mt-desc{max-width:95%;text-wrap:balance;font-size:1.07em;line-height:1.63;margin-top:.74em;font-weight:700}
+.mt-sheet{display:flex;flex-direction:column;position:absolute;top:6.7%;bottom:6.8%;left:36.2%;right:4.1%}
+.mt-sheet header,.mt-sheet footer{display:flex;align-items:center;gap:1em;flex:none;font-weight:750}
+.mt-sheet header{padding-bottom:1.1vh;border-bottom:.22em solid currentColor}
+.mt-sheet header>b,.mt-audio{font-size:1.91em;line-height:1.27;font-weight:950;transform:skewX(-8deg)}
+.mt-sheet header>span{color:var(--mt-red);font-weight:900}
+#menu .mt-book .mt-back,#menu .mt-book .mt-quit{display:flex;align-items:center;gap:.48em;margin-left:auto;padding:.25em .35em;font-weight:800}
+#menu .mt-book .mt-quit{color:var(--mt-red)}
+#menu .mt-book kbd{font-size:.86em;background:var(--mt-blue);color:#ffefbf;box-shadow:0 .16em #805130}
+#menu .mt-book button:is(:hover,:focus-visible):enabled{color:var(--mt-red);transform:translateX(.1em)}
+#menu .mt-book button:focus-visible{outline:.13em dashed var(--mt-red);outline-offset:-.08em}
+#menu .mt-book button:enabled:active{transform:scale(.982)}
+#menu .mt-book .mt-list{
+  flex:1;min-height:0;margin:0;padding:0;display:flex;flex-direction:column;overflow-y:auto;
+  overflow-x:hidden;scrollbar-gutter:auto;gap:0
+}
+.mt-sheet footer{padding:.88vh 0 0;min-height:5vh;line-height:1.5;font-size:.95em;border-top:.14em solid #1527338a}
+.mt-quick{display:flex;align-items:stretch;gap:3%;height:14.8vh;flex:none}
+#menu .mt-book .mt-start{
+  display:flex;align-items:center;justify-content:center;gap:.5em;width:48.5%;isolation:isolate;
+  font-weight:900;font-size:1.24em;color:#fff4ca;white-space:nowrap
+}
+#menu .mt-book .mt-start:before{content:"";position:absolute;inset:4% 0;background:var(--blueBrush);z-index:-1}
+#menu .mt-book .mt-start:first-child:before{background-position:50% 66.37%}
+.mt-start b{transform:skewX(-7deg)}
+.mt-start .mt-sticker{width:min(9vh,6vw)}
+#menu .mt-book .mt-start.mt-on,#menu .mt-book .mt-start:is(:hover,:focus-visible):enabled{color:white;filter:drop-shadow(.06em .22em .12em #66340466)}
+.mt-drills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4%;flex:1;grid-auto-rows:1fr}
+#menu .mt-book .mt-move,.mt-total{display:flex;align-items:center;gap:.46em;border-top:1px dashed #91633777;min-width:0;line-height:1.35;isolation:isolate}
+.mt-move b{font-size:1.14em;font-weight:900;white-space:nowrap}
+.mt-move .mt-sticker{width:min(6.6vh,4.3vw);transition:transform .12s}
+.mt-num{font:italic 900 .88em sans-serif;color:#98541c;font-variant-numeric:tabular-nums}
+.mt-hint{font-size:.88em;font-weight:600;color:#45322b;text-wrap:pretty}
+.mt-gym .mt-hint{margin-left:auto;text-align:right;font-size:.88em;max-width:42%}
+#menu .mt-book .mt-move.mt-on{color:#9f170f}
+.mt-move.mt-on:before{content:"";position:absolute;inset:5% 0;background:var(--goldBrush);opacity:.54;z-index:-1}
+.mt-move.mt-on .mt-sticker{transform:rotate(-6deg) scale(1.1)}
+.mt-total{color:var(--mt-red);font-size:.95em;justify-content:center;font-weight:850;letter-spacing:.09em;transform:skewX(-7deg)}
+.mt-help .mt-drills{grid-template-columns:1fr}
+.mt-help footer{display:grid;gap:0;justify-items:center;font-size:.96em}
+#menu .mt-help .mt-move{gap:.8em}
+.mt-help .mt-move b{min-width:5.15em}
+.mt-practice{color:var(--mt-aqua);margin-left:auto;white-space:nowrap;font-size:.94em}
+.mt-practice:after{content:" ›";font-weight:900}
+#menu .mt-book .mt-option,.mt-level{display:flex;align-items:center;gap:.84em;flex:1;min-height:3em;border-bottom:1px dashed #86533488;padding:0 .62em}
+.mt-option b,.mt-level b{font-size:1.22em;font-weight:900}
+.mt-option svg{color:var(--mt-red)}
+.mt-option .mt-value{font-weight:800;font-size:1.08em;color:var(--mt-aqua)}
+.mt-optval{font-size:1.1em;font-weight:740;margin-left:auto}
+.mt-value+.mt-optval{font-size:.95em}
+.mt-audio{padding:.75em 0 .22em;border-bottom:.12em solid currentColor;font-size:1.52em}
+.mt-level{gap:1.1em}
+.mt-level:last-child{border-bottom:0}
+.mt-level .mt-percent{text-align:right;min-width:3em;font-size:1.06em;font-variant-numeric:tabular-nums}
+#menu .mt-book .mt-knob{display:grid;place-content:center;color:#ffedb7;background:var(--mt-blue);font-size:1.4em;font-weight:900;width:1.65em;height:1.65em;border-radius:50%}
+#menu .mt-book .mt-knob:is(:hover,:focus-visible):enabled{background:var(--mt-red);color:white;transform:scale(1.06);outline-color:white}
+#menu .mt-book .mt-knob:disabled{opacity:.45}
+.mt-meter{flex:1;height:1.1em;display:flex;gap:.28em;transform:skew(-16deg)}
+.mt-meter i{background:#99612538;flex:1}
+.mt-meter .on{background:var(--mt-red)}
+.mt-level:last-child .on{background:var(--mt-aqua)}
+/* The two hands share one gesture map, so each arrow starts at its
+   corresponding mouse illustration and points in the actual drag direction. */
+.mt-book:not(.mt-settings) .mt-feature{top:6.5%;bottom:6.8%;display:flex;align-items:center;flex-direction:column}
+.mt-book:not(.mt-settings) .mt-feature h1{font-size:2.65em}
+.mt-book:not(.mt-settings) .mt-hero{height:19vh;margin:1.65vh 0}
+.mt-book:not(.mt-settings) .mt-hero .mt-sticker{width:min(17vh,12vw)}
+.mt-book:not(.mt-settings) .mt-desc{font-size:1em;margin-top:.55em}
+.mt-gestures{margin-top:auto;width:100%;padding:1.5vh 0 1vh;color:#fff5d5;font-weight:750;line-height:1.45;text-shadow:0 .08em .2em #010a12,0 .08em .48em #030813;isolation:isolate;position:relative}
+.mt-gestures:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side,#041020aa,#02102177 65%,transparent 100%);z-index:-1}
+.mt-charge{font-size:1.04em;font-weight:900;transform:skew(-6deg);display:inline-block;color:#ffdb6e}
+.mt-gesture-map{margin:1.1vh 0 1.86vh;display:flex;height:22.25vh}
+.mt-gesture{width:50%;position:relative;--mt-mouseX:29%;--mt-mouseColor:#ff7967;color:var(--mt-mouseColor)}
+.mt-gesture.mt-R{--mt-mouseX:71%;--mt-mouseColor:#5edbff}
+.mt-mouse,.mt-side-key,.mt-arc,.mt-hook,.mt-upper{display:block;position:absolute;white-space:nowrap}
+.mt-mouse,.mt-side-key,.mt-upper{left:var(--mt-mouseX);transform:translateX(-50%)}
+.mt-upper{top:0;font-size:1em}
+.mt-side-key{bottom:0;font-size:1em}
+.mt-mouse{width:min(10.4vh,6.6vw);aspect-ratio:1;top:63%;transform:translate(-50%,-50%);background:url('art/punch-mouse.png') 0% 50% / 200% 100%;filter:drop-shadow(0 .17em .08em #0006)}
+.mt-R .mt-mouse{background-position:100% 50%}
+.mt-hook{top:42%;left:73%;transform:translateX(-50%);color:#fff7d9;font-size:.94em}
+.mt-R .mt-hook{left:27%}
+.mt-arc{height:.34em;background:repeating-linear-gradient(90deg,currentColor 0 .44em,transparent .44em .63em);animation:mt-drag .83s linear infinite;filter:drop-shadow(0 .09em .08em #030b14)}
+.mt-arc:after{content:"";position:absolute;right:0;top:50%;width:.75em;height:.96em;transform:translate(35%,-50%);clip-path:polygon(0 0,100% 50%,0 100%,23% 50%);background:currentColor}
+.mt-across{left:49%;width:39%;top:63%}
+.mt-R .mt-across{left:12%;transform:rotate(180deg)}
+.mt-up{left:var(--mt-mouseX);top:31%;width:4.5vh;transform:translate(-50%,-50%) rotate(-90deg)}
+.mt-power{display:inline-block;position:relative;white-space:pre;font-size:.96em;isolation:isolate}
+.mt-power:before{content:"";position:absolute;z-index:-1;inset:-53% -12%;background:var(--blueBrush)}
+@keyframes mt-drag{to{background-position:1.26em 0}}
+@media(max-width:1030px){.mt-gesture-map{font-size:.96em}.mt-power{font-size:.9em}}
+@media(min-aspect-ratio:2/1){.mt-gesture-map{width:23em;max-width:100%;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.mt-arc{animation:none}}
+@keyframes mt-hit{from{opacity:.2;transform:scale(.61) rotate(-14deg)}to{opacity:1;transform:none}}
+@media(max-width:1030px){
+  #menu .mt-book{font-size:clamp(11.8px,1.3vw,13.2px)}
+  #menu .mt-book .mt-move{gap:.35em}
+  .mt-gym .mt-hint{max-width:39%;font-size:.87em}
+  .mt-move b{font-size:1.08em}
+  .mt-desc{font-size:1em}
+  .mt-help .mt-hint{font-size:1em}
+}
+@media(min-aspect-ratio:2/1){
+  .mt-feature{top:7%}
+  .mt-sheet{right:6%;left:38%}
+}
+@media(prefers-reduced-motion:reduce){.mt-hero .mt-sticker{animation:none}}

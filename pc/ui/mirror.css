@@ -1,0 +1,94 @@
+.nqm {
+  --mirrorGold:#ffdc78;
+  position:fixed;inset:0;pointer-events:none;z-index:3;
+  color:#fff7e0;font-size:clamp(12px,min(1.24vw,2.18vh),31px);font-weight:800;
+  text-shadow:0 .11em .2em #040d1b,0 0 .7em #030915;
+  background:linear-gradient(90deg,#030b1ac7,transparent 24%,transparent 69%,#020b19dc),
+    linear-gradient(#040f20b5,transparent 16%,transparent 76%,#030c19af);
+}
+.nqm button {
+  position:relative;isolation:isolate;pointer-events:auto;padding:0;
+  color:inherit;font:inherit;cursor:pointer;border:0;background:none;
+  transition:transform .17s,filter .16s;
+}
+.nqm button:active:enabled {transform:scale(.94)}
+.nqm button:hover:enabled,.nqm button:focus-visible {filter:brightness(1.15) drop-shadow(0 0 .48em #fc4);outline:0}
+.nqm kbd {font:800 .83em "Segoe UI",sans-serif;color:#0c1d34;background:#fff4cd;display:inline-grid;place-items:center;
+  min-width:1.69em;line-height:1.55;box-shadow:0 .13em 0 #89724d;border-radius:.25em;padding:0 .42em;white-space:nowrap;text-shadow:none}
+.nqm header,.nqm footer,.nqm header strong,.nqm-tip,.nqm button,.nqm-switch,.nqm-tip span {
+  display:flex;align-items:center;justify-content:center;gap:.6em;
+}
+.nqm header {position:absolute;top:2.8vh;left:3vw;right:3vw;justify-content:space-between}
+.nqm header strong {font-weight:1000;font-size:2.12em;gap:.17em;letter-spacing:.08em;transform:skewX(-9deg);
+  color:var(--mirrorGold);text-shadow:0 .08em 0 #75251e,0 .12em .04em #020d1e}
+.nqm-tip {position:absolute;left:50%;transform:translateX(-50%);gap:1.3em;white-space:nowrap;font-size:.94em}
+.nqm-tip span {gap:.34em}
+.nqm button[data-do=exit] {padding:.55em 1.4em}
+.nqm button[data-do=exit]::before,.nqm button[data-do=calibrate]::before,.nqm .nqm-pose button::before,
+.nqm .nqm-tools button::before,.nqm .nqm-switch::before,.nqm output::before {
+  content:"";position:absolute;inset:-13% -12%;z-index:-1;
+  background:url("art/brushes.png") 50% var(--stroke,36.69%)/100% 522.5% no-repeat;
+}
+.nqm .nqm-icon {display:block;width:4.2em;aspect-ratio:1;flex:none;filter:drop-shadow(.05em .12em .17em #0008);transition:transform .2s}
+.nqm header .nqm-icon {width:1.4em;transform:skewX(9deg)}
+.nqm .nqm-pose,.nqm-tools {position:absolute;left:3.5vw;top:49%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2vh}
+.nqm .nqm-pose button,.nqm .nqm-tools>button,.nqm [data-do=camera] {height:8.8vh;width:10.25em;gap:.65em;padding:0 1.16em 0 .12em}
+.nqm .nqm-pose button::before {opacity:.85}
+.nqm .nqm-pose button[aria-pressed=true]::before {opacity:1;--stroke:7%}
+.nqm .nqm-pose button[aria-pressed=true] {color:#10223b;transform:translateX(.74em) scale(1.05)}
+.nqm b {font-style:italic;font-size:1.2em;white-space:nowrap;font-weight:1000;margin-right:auto}
+.nqm button:is(:hover,:focus-visible) .nqm-icon {transform:scale(1.13) rotate(-7deg)}
+.nqm-tools {left:auto;right:2vw;gap:2.5vh;width:19.5vw;align-items:center}
+.nqm .nqm-tools>button,.nqm [data-do=camera] {width:12.8em;padding-inline:0 1.15em;height:9.4vh}
+.nqm .nqm-tools>button .nqm-icon,.nqm [data-do=camera] .nqm-icon {width:4.05em}
+.nqm .nqm-tools>button b {font-size:1.4em;letter-spacing:.12em}
+.nqm .nqm-tools button[data-do=photo] {--stroke:7%;color:#0b1932}
+.nqm .nqm-tools button[data-do=record] {--stroke:66.37%;color:white;text-shadow:0 1px 3px #501217}
+.nqm .nqm-tools button[data-do=record][aria-pressed=true] b {font:900 1.24em "Segoe UI";font-variant-numeric:tabular-nums;letter-spacing:0}
+.nqm .nqm-tools button[data-do=record][aria-pressed=true] .nqm-icon {animation:nqmBlink .65s ease-in-out infinite alternate}
+.nqm-track {display:flex;align-items:center;flex-direction:column;gap:.36em;text-align:center;line-height:1.45;min-height:calc(9.4vh + 12.65em);padding:1em 0 .9em;position:relative}
+.nqm-track::before {content:"";position:absolute;inset:-2em -4em -1.7em;z-index:-1;background:radial-gradient(ellipse closest-side,#051425f2,#051325b8 51%,transparent)}
+.nqm-track small {color:#e6dbbf;font-size:.79em}
+.nqm [data-do=camera] {margin-bottom:.63em;--stroke:95.96%;color:#082b36}
+.nqm [data-do=camera] b {font-size:1.17em}
+.nqm [data-do=camera][aria-pressed=true] {--stroke:7%}
+.nqm-state {color:#ffdd80;font-size:1em}
+.nqm-state::before {content:"";display:inline-block;width:.57em;height:.57em;border-radius:50%;background:currentColor;margin-right:.47em;vertical-align:.07em}
+.nqm[data-face=tracking] .nqm-state {color:#5cf5d7}
+.nqm[data-face=error] .nqm-state {color:#ff9885}
+.nqm[data-face=off] .nqm-state {color:#f7e8d7}
+.nqm-help {font-size:.88em;max-width:18.5vw;text-wrap:balance}
+.nqm [data-do=calibrate] {margin:.33em auto;padding:.52em 1.6em}
+.nqm [data-do=calibrate]:disabled {display:none}
+.nqm footer {position:absolute;bottom:3%;left:50%;transform:translateX(-50%);gap:2.5em}
+.nqm .nqm-switch {position:relative;isolation:isolate;font-size:1.1em}
+.nqm .nqm-switch::before {inset:-19% -17%}
+.nqm-switch span {min-width:5.2em;text-align:center;white-space:nowrap}
+.nqm .nqm-switch button {color:var(--mirrorGold);font:1000 1.8em/1.5 "Segoe UI";width:1.42em}
+.nqm output {position:absolute;left:50%;bottom:15%;transform:translateX(-50%);color:var(--mirrorGold);padding:.85em 2em;isolation:isolate;text-align:center;line-height:1.6}
+.nqm output:empty {display:none}
+.nqm output::before {inset:-25% -12%}
+@keyframes nqmBlink {to{filter:brightness(1.4) drop-shadow(0 0 .4em #ffda53)}}
+@keyframes nqmIntro {from{opacity:.1;translate:0 .76em}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+  .nqm .nqm-pose,.nqm .nqm-tools,.nqm footer,.nqm output:not(:empty) {animation:nqmIntro .23s both}
+}
+@media(max-width:1040px){
+  .nqm .nqm-tools {right:3.4vw}
+  .nqm .nqm-tools>button,.nqm [data-do=camera] {width:12em;padding-right:.86em;gap:.54em}
+  .nqm .nqm-tools>button .nqm-icon,.nqm [data-do=camera] .nqm-icon {width:3.4em}
+  .nqm .nqm-tip {font-size:.9em}
+  .nqm .nqm-help {max-width:20vw}
+}
+@media(min-aspect-ratio:21/10){
+  .nqm .nqm-tools {right:1vw;width:18em}
+}
+.nqm .nqm-icon {background:url("art/mirror-actions.png") 0 0 / 300% 300% no-repeat}
+.nqm .nqm-pose-1 {background-position:50% 0}
+.nqm .nqm-pose-2 {background-position:100% 0}
+.nqm .nqm-pose-3 {background-position:0 50%}
+.nqm .nqm-pose-4 {background-position:50% 50%}
+.nqm .nqm-frog {background-position:100% 50%}
+.nqm .nqm-photo {background-position:0 100%}
+.nqm .nqm-record {background-position:50% 100%}
+.nqm .nqm-camera {background-position:100% 100%}

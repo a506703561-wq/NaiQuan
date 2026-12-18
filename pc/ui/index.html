@@ -3,10 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-QHspYcLLOKSarKa9WCONpLgp80qJjPebMyusqjGSeoo='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: data:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-QHspYcLLOKSarKa9WCONpLgp80qJjPebMyusqjGSeoo='">
 <title>奶拳 · NAIQUAN</title>
 <link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="talents.css">
+<link rel="stylesheet" href="roster.css">
+<link rel="stylesheet" href="locker.css">
+<link rel="stylesheet" href="route.css">
+<link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="training.css">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="punch-cue.css">
 <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
 <script type="module" src="app.js"></script>
 </head>

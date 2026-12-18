@@ -1,0 +1,166 @@
+/* The six specializations descend from the three portraits. Keep the art,
+   fork and interaction bounds together, even on a tall window. */
+#menu.inner.soulTree {
+  --st-unit: min(1vw,1.82vh);
+  --st-brush: url("art/brushes.png");
+  --st-cream: #fff5da;
+  display:grid; place-items:center; padding:0; overflow:hidden;
+  background:linear-gradient(180deg,#00081855,transparent 29%,#00071340 70%,#01071170),
+    #080f20 url("art/souls-hall.png") center / cover;
+  color:var(--st-cream); font-size:clamp(12px,calc(var(--st-unit)*1.13),30px);
+}
+#menu.soulTree:before{display:none}
+.stHall{width:min(96vw,179vh);height:100vh;position:relative;isolation:isolate;line-height:1.35}
+.stHead,.stStatus,.stPurse,.stFoot,.stKeys,#menu .stBack{display:flex;align-items:center}
+.stHead{height:12%;gap:2em;padding:0 2.3%;position:relative;white-space:nowrap;font-weight:750}
+.stHead h1{
+  margin:0 auto 0 0;position:relative;font-size:2.18em;letter-spacing:.06em;
+  transform:skewX(-9deg);color:#171d2b;font-weight:950;isolation:isolate;
+  text-align:center;padding:.1em 1em;
+}
+.stHead h1:before,.stRibbon:before,.stPick:before,#menu .stBack:before{
+  content:"";position:absolute;z-index:-1;inset:-17% -10%;
+  background:var(--st-brush) center 7% / 100% 522.5% no-repeat;
+}
+.stStatus,.stPurse{gap:.55em;font-size:1.12em;text-shadow:0 2px 4px #010716}
+.stStatus span:first-child{padding-right:1.26em;border-right:1px solid #dbcaa472;margin-right:.74em}
+.stStatus strong{color:#7afadb}
+.stPurse i{width:2.75em;aspect-ratio:1;background:url("art/rewards.png") 50% 50%/300% 100% no-repeat}
+.stPurse b{color:#ffd266;font:900 1.35em "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#menu .stBack{isolation:isolate;padding:.66em 1.36em;gap:.55em;font-weight:750}
+#menu .stBack:before{background-position:50% 36.69%;inset:-21% -14%}
+#menu .stBack:is(:hover,:focus-visible){color:#ffda6c;transform:translateX(-.22em)}
+.stTree{display:flex;position:absolute;inset:12% 1.2% 8%}
+.stTrack{position:relative;flex:1;min-width:0;isolation:isolate}
+.stTrack0{--st-x:0%;--st-y:66.37%;--st-ink:#ff493b;--st-glow:#ff9782;--st-text:#fffdf3;--st-delay:0s}
+.stTrack1{--st-x:50%;--st-y:95.96%;--st-ink:#2af0ca;--st-glow:#7cffe0;--st-text:#071f2a;--st-delay:.04s}
+.stTrack2{--st-x:100%;--st-y:7%;--st-ink:#ffb231;--st-glow:#ffda68;--st-text:#2b1709;--st-delay:.08s}
+.stTrack:before{
+  content:"";position:absolute;inset:-3% -16% 23%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 48% 54% at 50% 35%,var(--st-ink),transparent);
+  opacity:.18;transition:opacity .2s;
+}
+.stTrack:has(.stChosen):before,.stTrack:has(button:enabled:is(:hover,:focus-visible)):before{opacity:.32}
+#menu .stHero{
+  position:absolute;top:0;left:8%;right:8%;height:49.8%;
+  display:flex;align-items:center;justify-content:flex-end;flex-direction:column;
+}
+#menu .stHero:disabled{opacity:1;filter:none}
+.stPortrait{
+  position:absolute;bottom:17%;aspect-ratio:1;height:82%;max-width:95%;
+  background:url("art/souls-heroes.png") var(--st-x) center/300% 100% no-repeat;
+  filter:drop-shadow(0 .25em .68em #02061566);
+  transition:transform .24s cubic-bezier(.24,.75,.42,1.58);
+}
+.stRibbon{
+  display:flex;align-items:center;justify-content:center;gap:.72em;position:relative;
+  isolation:isolate;transform:skewX(-7deg) rotate(-2.4deg);
+  color:var(--st-text);width:100%;height:19%;white-space:nowrap;
+  filter:drop-shadow(0 .22em .2em #02061699);
+}
+.stRibbon:before{background-position:50% var(--st-y);inset:-25% -3%}
+.stRibbon b{font-size:1.73em;font-weight:950;letter-spacing:.08em}
+.stTrack0 .stRibbon b{text-shadow:0 .1em .11em #801215}
+.stRank{display:flex;gap:.22em;align-items:center}
+.stRank i{display:block;height:.92em;width:.62em;transform:skewX(-15deg);background:#070d2d4f;border:1px solid #070d2d6e}
+.stRank .stFilled{background:#142032;border-color:transparent}
+.stTrack0 .stRank .stFilled{background:#ffec94}
+.stCount{font:950 1.2em "Segoe UI",sans-serif}
+.stSkill{position:relative;display:flex;align-items:center;gap:.86em;height:16%;margin-top:2.2%;font-weight:750;white-space:nowrap;text-shadow:0 .11em .16em #030916}
+.stSkill strong{font-size:1.11em}
+.stCost{color:var(--st-glow);display:flex;align-items:center;gap:.25em}
+#menu .stCost svg{width:.95em;height:.95em;stroke-width:3}
+.stSkill strong:after{content:"";display:inline-block;border-right:1px solid #f9f1c85e;margin-left:.76em;height:.85em;vertical-align:-.02em}
+#menu .stFork{
+  position:absolute;top:50%;width:100%;height:13%;stroke-width:1.95;
+  color:var(--st-ink);opacity:.45;stroke-dasharray:4 6;pointer-events:none;
+}
+#menu .stMax .stFork{stroke-dasharray:none;opacity:.95;filter:drop-shadow(0 0 .2em var(--st-ink))}
+#menu .stFork .stLit{stroke:var(--st-glow);stroke-width:3.8}
+.stGem{position:absolute;top:50%;left:50%;width:.61em;aspect-ratio:1;background:var(--st-ink);transform:translate(-50%,-10%) rotate(45deg);box-shadow:0 0 .55em var(--st-ink);pointer-events:none}
+.stPair{position:absolute;inset:58% 0 3%;display:flex}
+#menu .stLeaf{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.26em;
+  text-align:center;text-shadow:0 .12em .27em #010716;
+}
+.stArt{
+  position:relative;display:block;flex:none;height:43%;aspect-ratio:1;margin-bottom:.22em;
+  border-radius:50%;background:radial-gradient(#0a1724 35%,var(--st-ink));
+  box-shadow:0 0 0 .16em #131727, 0 0 0 .29em var(--st-glow),0 0 1em #040616;
+  transition:transform .2s cubic-bezier(.24,.75,.42,1.5);
+}
+.stArt:before{
+  content:"";position:absolute;inset:0;border-radius:50%;background:url("art/souls-perks.png") var(--st-x) 0 / 300% 200% no-repeat;
+}
+.stArt.stBottom:before{background-position-y:100%}
+.stPin{
+  display:grid;place-items:center;position:absolute;right:-6%;bottom:-5%;width:1.78em;aspect-ratio:1;
+  color:var(--st-cream);background:#12182a;border:.13em solid #cbd7e3;border-radius:50%;
+  font-weight:1000;font-style:normal;text-shadow:none;
+}
+#menu .stPin svg{width:.98em;height:.98em;stroke-width:2.6}
+.stLeaf strong{font-size:1.35em;transform:skewX(-7deg);letter-spacing:.05em}
+.stEffect{font-size:.96em;line-height:1.42;width:94%;text-wrap:balance;color:#eef0f6}
+.stPick{
+  margin-top:auto;position:relative;isolation:isolate;color:var(--st-glow);font-size:.96em;
+  font-weight:750;white-space:nowrap;min-width:8.6em;padding:.37em .8em;
+}
+.stPick:before{background-position:50% 36.69%;inset:-24% -17%}
+#menu .stLeaf:disabled{opacity:1;filter:none}
+.stLeaf:disabled .stPick{color:#c5d0de}
+.stLeaf:disabled .stPick:after{
+  display:block;position:absolute;content:"";inset:1px -3% 1px;
+  border-block:1px solid #e7e6f87a;mask-image:linear-gradient(90deg,transparent,black,transparent);
+}
+.stLeaf:disabled .stPick:before{display:none}
+.stLeaf:disabled .stArt{filter:saturate(.6) brightness(.85);box-shadow:0 0 0 .16em #101928,0 0 0 .28em #728398}
+.stLeaf:disabled .stEffect{color:#becadd}
+.stLeaf:disabled strong{color:#d6dae6}
+#menu .stHero:focus-visible,#menu .stLeaf:focus-visible{outline:0}
+#menu .stHero:is(:hover,:focus-visible):enabled .stPortrait{transform:translateY(-.35em) rotate(-3deg) scale(1.065)}
+#menu .stHero:is(:hover,:focus-visible):enabled .stCost{color:#ffeb86}
+#menu .stLeaf:is(:hover,:focus-visible):enabled .stArt{transform:translateY(-.3em) scale(1.1)}
+#menu .stLeaf:is(.stChosen,:hover,:focus-visible):enabled .stPick{color:#201922;text-shadow:none}
+#menu .stLeaf:is(.stChosen,:hover,:focus-visible):enabled .stPick:before{background-position-y:7%}
+.stChosen .stPin{background:#ffda62;color:#201922;border-color:#fff1bf}
+.stChosen strong{color:#ffdc74}
+.stChosen .stArt{box-shadow:0 0 0 .18em #311c07,0 0 0 .38em #ffda62,0 0 1.15em .45em #ffa92bbb}
+.stFoot{
+  position:absolute;bottom:0;left:2%;right:2%;height:7%;gap:.62em;justify-content:center;
+  color:#fff1cd;font-size:.94em;text-shadow:0 .1em .2em #02091a;
+}
+.stKeys{gap:.48em;color:#bed0e1;margin-left:1.8em}
+.stKeys kbd:nth-of-type(2){margin-left:.55em}
+.stFoot svg{color:#ffdc74}
+@media(max-aspect-ratio: 3/2){
+  .stPortrait{height:auto;width:min(31vh,99%)}
+  .stPair{inset-block:57% 6%}
+  .stArt{height:auto;width:min(12.6vh,75%)}
+  .stHead{gap:1.35em}
+  .stEffect{font-size:1em}
+  .stSkill{gap:.6em}
+}
+@media(max-width:1020px){
+  .stHead{gap:1.25em}
+  .stKeys{display:none}
+  .stSkill{font-size:.91em}
+  .stPick{font-size:.9em}
+  .stRibbon b{font-size:1.52em}
+  .stLeaf strong{font-size:1.22em}
+  .stEffect{font-size:.96em}
+  .stPair{bottom:1%}
+}
+@media(max-aspect-ratio: 6/5){
+  .stTree{inset-block:10% 11%}
+  .stPair{bottom:6%}
+  .stFoot{bottom:3%}
+  .stEffect{font-size:1.04em}
+}
+@media(prefers-reduced-motion:no-preference){
+  #menu:not(.refresh) .stTrack{animation:stArrive .24s var(--st-delay) backwards}
+  #menu.refresh .stChosen .stArt{animation:stLight .38s both}
+  .stMax .stGem{animation:stShine 2.8s ease-in-out var(--st-delay) infinite}
+}
+@keyframes stArrive{from{opacity:0;transform:translateY(.96em)}to{opacity:1;transform:none}}
+@keyframes stLight{0%{scale:.8}48%{scale:1.14;filter:brightness(1.42)}100%{scale:1;filter:none}}
+@keyframes stShine{50%{scale:1.3;filter:brightness(1.8)}}

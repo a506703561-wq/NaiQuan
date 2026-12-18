@@ -17,7 +17,7 @@ module.exports = async (win, data) => {
   console.log('NQ_CHECK '+output)
   web.on('console-message',(_evt,level,text)=>{
     if(level>=2) console.log(text.slice(0,1024))
-    if(level===3) errors.push(text.slice(0,240))
+    if(level===3 && !text.includes('INFO: Created TensorFlow Lite XNNPACK delegate for CPU.')) errors.push(text.slice(0,240))
   })
   const read=expression=>web.executeJavaScript(expression)
   async function wait(condition,limit=12000) {
@@ -47,10 +47,13 @@ module.exports = async (win, data) => {
     await read('window.dispatchEvent(new KeyboardEvent('+JSON.stringify(down?'keydown':'keyup')+',{key:'+JSON.stringify(key)+',code:'+JSON.stringify(code)+',bubbles:true}))')
   }
   async function tap(k){await key(k);await key(k,false)}
-  async function stroke(button,ms,part){
-    for(const type of ['mousedown','mouseup']){
-      await read('(()=>{const [x,y]=checkState.points['+JSON.stringify(part)+'];window.dispatchEvent(new MouseEvent("'+type+'",{clientX:x,clientY:y,button:'+button+',bubbles:true}))})()')
-      if(type==='mousedown'&&ms)await sleep(ms)
+  async function stroke(button,ms,part,dx=0,dy=0){
+    const [x,y]=await read('checkState.points['+JSON.stringify(part)+']')
+    for(const type of ['mousedown','mousemove','mouseup']){
+      const end=type!=='mousedown'
+      const init={clientX:x+(end?dx:0),clientY:y+(end?dy:0),button,bubbles:true}
+      await read('window.dispatchEvent(new MouseEvent("'+type+'",'+JSON.stringify(init)+'))')
+      if(ms && type!=='mouseup')await sleep(ms*.5)
     }
   }
   try {
@@ -78,7 +81,7 @@ module.exports = async (win, data) => {
     await wait('checkState.menu?.title==="自由对战"')
     const count=await read('checkState.menu.items.filter(b=>/^(free_|boss_)/.test(b.id)&&b.enabled).length')
     assert.equal(count,seeded?16:0)
-    assert.equal(await read("Array.from(document.querySelectorAll('.card')).filter(b=>b.scrollHeight>b.clientHeight+1).length"),0)
+    assert.equal(await read("document.querySelectorAll('.rq-fighter[data-id^=free_],.rq-fighter[data-id^=boss_]').length"),16)
     await sleep(290)
     await capture('roster')
     if(seeded){
@@ -101,11 +104,9 @@ module.exports = async (win, data) => {
     await capture('fight')
     await stroke(0,0,'BELLY')
     await wait('checkState.hitId>0 && checkState.hitMotion==="JAB"')
-    await key('W')
-    await stroke(2,360,'HEAD')
-    await key('W',false)
+    await stroke(2,360,'HEAD',0,-75)
     await wait('checkState.hitMotion==="UPPER"')
-    await stroke(0,360,'CHEST')
+    await stroke(0,360,'CHEST',80,0)
     await wait('checkState.hitMotion==="HOOK"')
     for(const k of ['A','S','D','Q','E']){
       await key(k)
@@ -123,6 +124,14 @@ module.exports = async (win, data) => {
       await wait('checkState.menu?.title==="战绩图鉴"')
       await click('mirror')
       await wait('checkState.inMirror && checkState.ready')
+      if(process.argv.includes('--use-fake-device-for-media-stream')){
+        await tap('C')
+        await wait("['searching','tracking'].includes(document.querySelector('.nqm').dataset.face)",25000)
+        await sleep(600)
+        await capture('mirror-camera')
+        await tap('C')
+        await wait("document.querySelector('.nqm').dataset.face==='off'")
+      }
       await tap('P')
       await tap('R')
       await wait('document.querySelector("[data-do=record]").ariaPressed==="true"')

@@ -155,7 +155,7 @@ internal class TrailBossLogic(val kind: TrailBoss, seed: Int) {
             val sweep = sample.shape == Punch.HOOK
             val heavy = sample.shape == Punch.CHARGE
             val name = when (sample.shape) {
-                Punch.HOOK -> "摆拳"
+                Punch.HOOK -> "勾拳"
                 Punch.UPPER -> "上勾"
                 Punch.CHARGE -> "重拍"
                 else -> "直拳"

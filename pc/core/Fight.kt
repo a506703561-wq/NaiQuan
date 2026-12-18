@@ -430,7 +430,7 @@ class Fight internal constructor(
     val crack get()=if(specialOpening && active!=null && breakAvailable)opening else null
     val answerHand get()=answer?.left
     val answerHeavy get()=answer?.heavy==true
-    private val nextDirection get()=when(nextLeft){true->"左键";false->"右键";else->""}+punchLabel(nextPunch)
+    private val nextDirection get()=when(nextLeft){true->"左键";false->"右键";else->""}+punchLabel(nextPunch,nextLeft)
     private val routine get()=!teaching && !holding && drill.isEmpty()
     val rage:Float get()=(anger/rageTime).coerceIn(0f,1f)
     val guard get()=active?.guard ?: Guard.NONE
@@ -1288,7 +1288,7 @@ class Fight internal constructor(
                 val breaching=breach>0f
                 val lead=selectContact(s,breaching)
                 if(breaching && !(lead.heavy || lead.type==Punch.CHARGE)){
-                    event(Cue.MISS,"破域要重拳 · 长按鼠标再松开")
+                    event(Cue.MISS,"破域要重拳 · 原地按满 0.3 秒松开")
                     continue
                 }
                 if(s.dash && !commitDash(s,offeredDash))continue

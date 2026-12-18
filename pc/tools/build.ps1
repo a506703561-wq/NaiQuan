@@ -103,6 +103,17 @@ if (!$ZipOnly) {
         Add-PackageFile "$pc/测试版说明.txt" '测试版说明.txt'
     }
     Add-PackageTree "$pc/ui" 'ui'
+    # The optional camera feature is entirely local, including the model and WASM runtime.
+    $model = 'face/face_landmarker.task'
+    if ((Get-FileHash -LiteralPath "$pc/$model").Hash -ne '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff') {
+        throw 'Unexpected face landmark model'
+    }
+    Add-PackageFile "$pc/$model" "$app/$model"
+    $vision = 'node_modules/@mediapipe/tasks-vision'
+    foreach ($file in 'LICENSE','NOTICE','vision_bundle.mjs','wasm/vision_wasm_module_internal.js','wasm/vision_wasm_module_internal.wasm') {
+        Add-PackageFile "$pc/$vision/$file" "$app/$vision/$file"
+    }
+    Add-PackageFile "$pc/docs/face.md" 'licenses/face.md'
     Add-PackageTree "$pc/runtime" 'runtime'
     $android = "$pc/../app/src/main"
     foreach ($dir in 'arena','frog') { Add-PackageTree "$android/assets/$dir" "assets/$dir" -Asset }

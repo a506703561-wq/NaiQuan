@@ -45,17 +45,17 @@ object ControlsTest {
         f.drill("FREE")
         repeat(120) { check(tick("LR").strikes.isEmpty()) }
         check(tick("", "L:90:0:HEAD").strikes.single().type == Punch.JAB)
-        check(tick("", "R:179:80:CHEST:W").strikes.single().type == Punch.CROSS)
+        check(tick("", "R:179:80:CHEST:-100").strikes.single().type == Punch.CROSS)
         check(tick("", "L:55:0:BELLY").strikes.single().type == Punch.RAPID)
-        check(tick("", "R:180:41:LEFT").strikes.single().let {
+        check(tick("", "R:300:0:BELLY").strikes.single().let {
+            it.type == Punch.CHARGE && it.motionType == Punch.CROSS
+        })
+        check(tick("", "R:180:41:LEFT:-42").strikes.single().let {
             it.type == Punch.HOOK && it.heavy && !it.left && it.part == Part.LEFT
         })
         check(tick("", "L:230:42:RIGHT").strikes.single().type == Punch.UPPER)
-        check(tick("W", "R:290:0:CHEST").strikes.single().type == Punch.UPPER)
-        check(tick("", "L:300:0:BELLY:W").strikes.single().let {
-            it.type == Punch.CHARGE && it.motionType == Punch.UPPER
-        })
-        check(tick("", "R:470:0:BELLY").strikes.single().motionType == Punch.HOOK)
+        check(tick("W", "R:290:0:CHEST").strikes.single().type == Punch.CROSS)
+        check(tick("", "L:300:0:HEAD:NaN", "R:300:Infinity:BELLY:0").strikes.isEmpty())
         val before = f.hits
         check(tick("", "L:35:0:", aim = "CHEST").strikes.single().part == null)
         check(f.hits == before)
@@ -65,6 +65,56 @@ object ControlsTest {
         f.resumeInput()
         check(tick("", "L:300:0:HEAD").strikes.isEmpty())
         check(f.hits == before + 1)
+    }
+
+    private fun gestures() {
+        for (hand in listOf("L", "R")) with(Machine()) {
+            f.drill("FREE")
+            val straight = if (hand == "L") Punch.JAB else Punch.CROSS
+            fun stroke(ms: Int, inward: Int, rise: Int, expected: Punch) {
+                val dx = if (hand == "L") inward else -inward
+                val hit = tick("", "$hand:$ms:$rise:HEAD:$dx").strikes.single()
+                check(hit.left == (hand == "L") && hit.motionType == expected)
+                check(hit.type == if (ms >= 300) Punch.CHARGE else expected)
+                check(hit.heavy == (ms >= 300 || !expected.isStraight))
+            }
+            stroke(179, 80, 0, straight)
+            stroke(179, 0, 80, straight)
+            stroke(180, 41, 41, straight)
+            stroke(180, 42, 41, Punch.HOOK)
+            stroke(180, 41, 42, Punch.UPPER)
+            stroke(180, 42, 42, Punch.UPPER)
+            stroke(180, 42, -42, straight)
+            stroke(180, -42, 0, straight)
+            stroke(299, 0, 0, straight)
+            stroke(300, 0, 0, straight)
+            stroke(300, 70, 45, Punch.HOOK)
+            stroke(300, 45, 70, Punch.UPPER)
+            stroke(450, -80, 42, straight)
+        }
+    }
+
+    // A charged hit must preserve both its hand and its original arc. Exercise
+    // every possible order, including a wrong hand and a wrong arc first.
+    private fun sequence() {
+        val covered = mutableSetOf<Pair<Boolean, Punch>>()
+        for (seed in 1..8) {
+            val follow = FollowUp()
+            follow.begin(Follow.SEQUENCE, 5, false, null, Punch.entries.toSet(), kotlin.random.Random(seed))
+            follow.tick(.4f)
+            repeat(3) {
+                follow.tick(.1f)
+                val motion = checkNotNull(follow.punch)
+                val left = checkNotNull(follow.hand)
+                val strike = Strike(Punch.CHARGE, Part.CHEST, left, heavy = true, trajectory = motion)
+                check(!follow.accept(strike.copy(left = !left), emptyList()))
+                val other = if (motion == Punch.HOOK) Punch.UPPER else Punch.HOOK
+                check(!follow.accept(strike.copy(trajectory = other), emptyList()))
+                check(follow.accept(strike, emptyList()))
+                covered += left to motion
+            }
+        }
+        check(covered.size == 6)
     }
 
     private fun lesson() = with(Machine(Fight(0, seed = 4, readRings = true))) {
@@ -78,7 +128,7 @@ object ControlsTest {
         }
         check(f.lesson == 5)
         tick("", "R:80:0:HEAD")
-        tick("", "R:210:0:BELLY")
+        tick("", "R:300:0:BELLY")
         check(f.won && f.lesson == f.lessonCount)
     }
 
@@ -89,7 +139,7 @@ object ControlsTest {
             repeat(360) { if (coach.showing) coach.preview(f, dt) }
             check(!coach.showing)
             when (skill) {
-                GymSkill.HEAVY -> tick("", "L:180:0:HEAD")
+                GymSkill.HEAVY -> tick("", "L:180:0:HEAD:42")
                 GymSkill.GUARD -> {
                     tick("", "L:40:0:HEAD")
                     check(f.hitBlocked && !coach.passed)
@@ -114,16 +164,18 @@ object ControlsTest {
                     waitFor { f.followReady }
                     repeat(2) {
                         val hand = if (f.nextLeft == true) "L" else "R"
-                        val ms = if (f.nextPunch == Punch.CROSS) 50 else 250
+                        val ms = if (f.nextPunch == Punch.CROSS) 50 else 350
                         val rise = if (f.nextPunch == Punch.UPPER) 75 else 0
-                        tick("", "$hand:$ms:$rise:BELLY")
+                        val dx = if (f.nextPunch != Punch.HOOK) 0 else if (hand == "L") 70 else -70
+                        tick("", "$hand:$ms:$rise:BELLY:$dx")
                     }
                 }
                 GymSkill.PRESS -> {
-                    tick("", "L:225:60:HEAD")
-                    tick("", "R:220:0:HEAD")
+                    tick("", "L:325:60:HEAD")
+                    tick("", "R:320:0:HEAD:-65")
                 }
-                GymSkill.SHAKE -> for (hand in "LRL") tick("", "$hand:220:0:HEAD")
+                GymSkill.SHAKE -> for (hand in "LRL")
+                    tick("", "$hand:320:0:HEAD:${if (hand == 'L') 65 else -65}")
                 GymSkill.ARMOR -> tick("", "L:310:0:BELLY")
                 GymSkill.TARGET -> {
                     waitFor { f.followReady }
@@ -209,7 +261,8 @@ object ControlsTest {
                     val hand = if (f.nextLeft == true) "L" else "R"
                     val ms = if (f.nextPunch == Punch.CROSS) 65 else 220
                     val rise = if (f.nextPunch == Punch.UPPER) 66 else 0
-                    tick("", "$hand:$ms:$rise:HEAD")
+                    val dx = if (f.nextPunch != Punch.HOOK) 0 else if (hand == "L") 70 else -70
+                    tick("", "$hand:$ms:$rise:HEAD:$dx")
                 }
                 else -> {
                     val target = f.opening ?: f.armorPart ?: f.weak ?: Part.CHEST
@@ -226,6 +279,8 @@ object ControlsTest {
     @JvmStatic fun main(args: Array<String>) {
         keyboard()
         mouse()
+        gestures()
+        sequence()
         lesson()
         GymSkill.entries.forEach(::practice)
         TrailBoss.entries.forEach(::boss)

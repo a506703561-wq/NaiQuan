@@ -1,3 +1,4 @@
+import {motion,dragDirection} from './gesture.js'
 import * as THREE from 'three'
 import { Fighter } from './fighter.js'
 import { Stage } from './stage.js'
@@ -114,7 +115,7 @@ window.addEventListener('keydown',e=>{
     held.clear()
   }else{
     const k=e.code==='Space'?' ':e.code.replace(/^Key/,'')
-    if(k.length!==1 || !'WASDQET '.includes(k))return
+    if(k.length!==1 || !'ASDQET '.includes(k))return
     if(!e.repeat){keys.add(k);tapped.add(k)}
   }
   e.preventDefault()
@@ -130,7 +131,7 @@ window.addEventListener('mousedown',e=>{
   if(!playing() || (e.button!==0 && e.button!==2))return
   e.preventDefault()
   sight.point(e)
-  held.set(e.button===0?'L':'R',{time:performance.now(),y:e.clientY})
+  held.set(e.button===0?'L':'R',{time:performance.now(),x:e.clientX,y:e.clientY,part:sight.find()})
 })
 window.addEventListener('mouseup',e=>{
   if(!playing() || (e.button!==0 && e.button!==2))return
@@ -139,13 +140,23 @@ window.addEventListener('mouseup',e=>{
   held.delete(hand)
   sight.point(e)
   const ms=Math.max(0,performance.now()-start.time)
-  const rise=(start.y-e.clientY)*1080/innerHeight
-  const w=keys.has('W')
-  const part=sight.find()
-  const type=ms<180?(left?'JAB':'CROSS'):(w||rise>=42?'UPPER':'HOOK')
-  if(queue.length<8)queue.push({left,type,part,heavy:ms>=300,raw:[hand,ms.toFixed(2),rise.toFixed(2),part,w?'W':''].join(':')})
+  const {x,y}=deltaOf(start)
+  const type=motion(left,ms,x,y)
+  const part=impactTarget(start,type,sight.find())
+  if(queue.length<8)queue.push({left,type,part,heavy:ms>=300,raw:[hand,ms,-y,part,x].join(':')})
   sound.play('punch')
 })
+function deltaOf(start){
+  if(!start)return null
+  return {x:(sight.x-start.x)*1080/innerHeight, y:(sight.y-start.y)*1080/innerHeight}
+}
+function impactTarget(start,type,end){
+  // Anchor deliberate swipes at the initial target. Moving rings always
+  // score on release. A swipe onto a prompted body part can land there too.
+  if(!start.part || current.follow==='TARGET' || !['HOOK','UPPER'].includes(type))return end
+  if(end && end===sight.primary)return end
+  return start.part
+}
 function hold(hand,now){
   const p=held.get(hand)
   if(!p)return 0
@@ -161,9 +172,9 @@ function frame(now){
   if(!playing() && !inMirror && now-prev<31)return
   const dt=current.page==='PAUSE'?0:Math.max(0,Math.min(.08,(now-prev)/1000))
   time+=dt;prev=now
-  const s={...current,keys:[...new Set([...keys,...tapped,...held.keys()])].join(''),
-    holdL:hold('L',now),holdR:hold('R',now),punches:[],aim:'',rising:
-      [...held.values()].some(p=>(p.y-sight.y)*1080/innerHeight>=42)}
+  const dragL=deltaOf(held.get('L')),dragR=deltaOf(held.get('R'))
+  const s={...current,dragL,dragR,keys:[...new Set([...keys,...tapped,...held.keys()])].join(''),
+    holdL:hold('L',now),holdR:hold('R',now),punches:[],aim:''}
   if(inMirror){
     Object.assign(s,{page:'MIRROR',menu:null,foe:1,boss:null})
     mirror.update(s,dt,time)
@@ -178,6 +189,11 @@ function frame(now){
   if(playing()){
     sight.project(s)
     s.aim=sight.find()
+    for(const [hand,start] of held){
+      const drag=hand==='L'?dragL:dragR
+      const dir=dragDirection(hand==='L',drag.x,drag.y)
+      if(dir){s.aim=impactTarget(start,dir,s.aim);break}
+    }
     sight.draw(s)
     if(live){
       const delta=Math.min(.10,Math.max(.0001,(now-lastTick)/1000))

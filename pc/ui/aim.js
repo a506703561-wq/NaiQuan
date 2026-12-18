@@ -1,3 +1,4 @@
+import { fightPrompt } from './hud.js'
 const labels={HEAD:'脸颊',CHEST:'胸口',BELLY:'肚皮',LEFT:'左侧腹',RIGHT:'右侧腹'}
 const PI2=2*Math.PI
 const GOLD='#ffda50', RED='#ff423d', MINT='#53ffe3', PEARL='#fffbe8'
@@ -122,14 +123,40 @@ export class Sight {
       }
       circle(p,4*u,PEARL,1.6,1,color)
     }
-    const [x,y]=[this.x,this.y], hold=Math.max(s.holdL,s.holdR)
-    const color=hold>=.3?GOLD:s.aim?PEARL:'#c5d7dc'
+    // Share the exact operation with both cards. The reticle is a measure
+    // of *this* punch, not the separate countdown to lose a combo.
+    const [x,y]=[this.x,this.y]
+    s.punchPrompt=fightPrompt(s)
+    const cue=s.punchPrompt[4]
+    const hold=cue?.hand==='R'?s.holdR:cue?.hand==='L'?s.holdL:Math.max(s.holdL,s.holdR)
+    const release=cue?.stage==='release'
+    const color=release?GOLD:s.aim?PEARL:'#c5d7dc'
     const p=[x,y]
+    // Guide the player from the press position, independently of the locked hit.
+    if(cue?.swipe && (cue.stage==='hold' || cue.stage==='draw')){
+      const d=s['drag'+cue.hand]
+      const ox=x-(d?.x||0)*this.h/1080,oy=y-(d?.y||0)*this.h/1080
+      c.save()
+      c.translate(ox,oy)
+      c.scale(u,u)
+      c.rotate(cue.swipe==='up'?-Math.PI/2:cue.swipe==='left'?Math.PI:0)
+      c.beginPath()
+      c.moveTo(16,0);c.lineTo(78,0)
+      c.moveTo(63,-9);c.lineTo(78,0);c.lineTo(63,9)
+      c.strokeStyle='#101427';c.lineWidth=9;c.stroke()
+      c.strokeStyle=GOLD;c.lineWidth=5;c.stroke()
+      c.beginPath();c.arc(17+(performance.now()%640)/640*51,0,4,0,PI2)
+      c.fillStyle=PEARL;c.fill()
+      c.restore()
+      if(d)circle([ox,oy],8*u,cue.hand==='L'?RED:'#16beff',3)
+    }
     circle(p,11*u,color,1.8)
     circle(p,2.3*u,color,1,1,color)
-    if(hold>0)circle(p,17*u,hold>=.3?GOLD:MINT,3.8,hold/.3)
-    const punch=hold>=.18?((s.keys.includes('W')||s.rising)?'上勾':'勾拳'):''
-    const text=[labels[s.aim],hold>=.3?'蓄满，松开打'+punch+'拳':punch].filter(Boolean).join(' · ')
+    if(hold>0 && cue?.limit)circle(p,17*u,release?GOLD:MINT,3.8,cue.fill)
+    const hint=release?'松开！':cue?.stage==='charging'?'蓄力中':
+      cue?.stage==='draw'?s.punchPrompt[1]:cue?.stage==='cancel'?'按 F 取消':
+      cue?.stage==='aim'?cue.sub:''
+    const text=[labels[s.aim],hint].filter(Boolean).join(' · ')
     if(text && s.readRing!=='EVADE' && (!s.surge || s.surge.kind==='ECHO')){
       let baseline=y+32*u
       // Allow space for the shrinking halo plus the text outline.

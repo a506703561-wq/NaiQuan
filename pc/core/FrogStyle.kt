@@ -20,7 +20,7 @@ internal class FrogStyle(private val f:Fight, private val disabled:Boolean=false
             Card("日蚀重压","先打一记轻拳，再接重拳",14),
             Card("高低翼扫","胸口与肚皮交替打",14),
             Card("三连拍","连续打中三记直拳",18),
-            Card("回流","退时追击，或侧闪后接摆拳",18),
+            Card("回流","退时追击，或侧闪后接勾拳",18),
             Card("三拍连星","挡全三拍后马上补一拳",24),
             Card("收臂","挡住或躲开合抱后打上勾或重拳",18),
             Card("读招","连用两种不同拳法",12)
@@ -303,7 +303,7 @@ internal class FrogStyle(private val f:Fight, private val disabled:Boolean=false
             7 -> if(linked && !lastHeavy)"接重拳" else null
             8 -> if(linked)if(high(lastPart))"换打肚皮" else "换打胸口" else null
             9 -> if(linked)"直拳 $clean/3 · 继续" else null
-            10 -> if(primed)"闪开了 · 接摆拳" else null
+            10 -> if(primed)"闪开了 · 接勾拳" else null
             11 -> if(primed)"三拍全挡 · 马上补拳" else null
             12 -> if(primed)"接上勾或重拳" else null
             AWAKENED -> if(linked)"换一种拳法" else null

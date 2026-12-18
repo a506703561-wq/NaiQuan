@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, session, dialog } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
+const {pathToFileURL} = require('node:url')
 const readline = require('node:readline')
 const {spawn} = require('node:child_process')
 const testing = process.argv.includes('--verify-pc')
@@ -50,8 +51,18 @@ function start() {
     if(!p) return
     try {p.resolve({...JSON.parse(line),testProfile})} catch(err){p.reject(err);fatal(err)}
   })
-  session.defaultSession.setPermissionRequestHandler((_,__,reply)=>reply(false))
-  session.defaultSession.setPermissionCheckHandler(()=>false)
+  const localPage=pathToFileURL(path.join(__dirname,'ui','index.html')).href+(testing?'?check':'')
+  let cameraOpen=false
+  function canUseVideo(contents,permission,details) {
+    return cameraOpen && !leaving && permission==='media' && contents===win?.webContents &&
+      contents.getURL()===localPage && details.isMainFrame===true
+  }
+  session.defaultSession.setPermissionRequestHandler((contents,permission,reply,details)=>{
+    const kinds=details.mediaTypes
+    reply(canUseVideo(contents,permission,details) && kinds?.length===1 && kinds[0]==='video')
+  })
+  session.defaultSession.setPermissionCheckHandler((contents,permission,_origin,details)=>
+    canUseVideo(contents,permission,details) && details.mediaType==='video')
   session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_,reply)=>reply({cancel:true}))
   win=new BrowserWindow({width:1360,height:800,minWidth:880,minHeight:550,useContentSize:true,
     title:testProfile?'奶拳 · 全解锁测试版':'奶拳  ·  NAIQUAN',backgroundColor:'#08141d',show:false,autoHideMenuBar:true,
@@ -59,6 +70,13 @@ function start() {
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,
       contextIsolation:true,sandbox:true,webSecurity:true,devTools:!app.isPackaged || testing}})
   win.removeMenu()
+  ipcMain.handle('mirror-camera',(evt,enable)=>{
+    if(evt.sender!==win.webContents || evt.senderFrame!==win.webContents.mainFrame || evt.senderFrame.url!==localPage)return false
+    // Self-tests can only request Chromium's artificial video device.
+    cameraOpen=enable===true && (!testing || app.commandLine.hasSwitch('use-fake-device-for-media-stream'))
+    return cameraOpen
+  })
+  win.webContents.on('did-start-navigation',()=>{cameraOpen=false})
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   win.webContents.on('will-navigate',event=>event.preventDefault())
   win.webContents.on('render-process-gone',(_,d)=>fatal('显示进程退出 '+d.reason))

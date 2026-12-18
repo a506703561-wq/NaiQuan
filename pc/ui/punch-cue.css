@@ -1,0 +1,101 @@
+/* Keep the illustrated mouse upright, the illuminated button always facing
+   the matching hand, even when the prompt flips sides to clear a target. */
+.nq-hud .nq-prompt[data-mouse] {
+  --mouse-color:#ff5244;
+  --mouse-sprite:0%;
+  --cue-ink:#121525;
+  --nq-power:0;
+}
+.nq-hud .nq-prompt[data-mouse="R"] {
+  --mouse-color:#16beff;
+  --mouse-sprite:100%;
+}
+.nq-hud .nq-prompt[data-mouse] .nq-badge {
+  background:url('art/punch-mouse.png') no-repeat var(--mouse-sprite) 50% / 200% 100%;
+  width:5.25em;
+  left:.55em;top:calc(50% - 2.625em);
+  right:auto;transform:none;
+  filter:drop-shadow(0 .12em .16em #080c23a8);
+}
+.nq-hud .nq-call[data-mouse] .nq-badge {
+  width:4.65em;top:calc(50% - 2.325em);left:-.74em;
+}
+.nq-hud .nq-prompt[data-mouse] .nq-ink {
+  padding:1.08em 3em 1.18em 5.9em;
+}
+.nq-hud .nq-call[data-mouse] .nq-ink {
+  padding:1.17em 1.23em 1.2em 3.72em;
+}
+.nq-hud .nq-prompt[data-mouse] strong {
+  white-space:nowrap;
+  font-size:1.97em;line-height:1.36;letter-spacing:.01em;
+  margin:.1em 0 .09em;
+  transform:skewX(-6deg);
+}
+.nq-hud .nq-call[data-mouse] strong {font-size:1.49em}
+.nq-hud .nq-prompt[data-mouse] strong em {
+  display:inline-block;line-height:1.19;font-style:normal;color:var(--mouse-color);padding:0 .14em;
+  margin:0 .13em 0 .05em;
+  background:#0b1021;
+  text-shadow:0 .07em #000,0 .02em .2em #0006;
+  border-radius:.13em;
+}
+.nq-hud .nq-call[data-mouse] b{font-size:1.02em}
+.nq-hud .nq-call[data-mouse].wide b{font-size:.92em}
+.nq-hud .nq-punch-sub {display:block;font-size:1.1em;font-weight:800;line-height:1.48}
+.nq-hud .nq-call .nq-punch-sub {font-size:1em;text-wrap:balance}
+.nq-hud .nq-prompt[data-mouse] .nq-track {margin-top:.39em;height:.33em;}
+.nq-hud .nq-charging[data-mouse] .nq-track {display:none}
+.nq-hud .nq-charging[data-mouse] .nq-punch-sub:after {
+  content:'';display:block;height:.47em;margin:.28em auto .08em;
+  width:93%;transform:skew(-14deg);
+  background:linear-gradient(to right,#ffad16,#ffec68) left / calc(var(--nq-power)*100%) 100% no-repeat,#262536;
+  outline:.075em solid #fff4cd;
+}
+.nq-hud .nq-tip[data-strike="release"] .nq-ink:before {
+  --brush:7.55%;
+}
+.nq-hud .nq-tip[data-strike="release"] { color:var(--ink);text-shadow:none;--team:var(--ink); }
+.nq-hud .nq-prompt[data-strike="release"] .nq-punch-sub:after {background:var(--ivory);box-shadow:0 0 .5em #ff9b00}
+.nq-hud .nq-prompt:is([data-strike="hold"],[data-strike="tap"]) .nq-badge {animation:nq-cue-pulse .78s ease-in-out infinite}
+.nq-hud .nq-prompt[data-strike="charging"] .nq-badge {scale:.91}
+.nq-hud .nq-prompt[data-strike="release"] .nq-badge {animation:nq-cue-go .35s ease-out both}
+@keyframes nq-cue-pulse {50%{translate:0 .12em;scale:.93}}
+@keyframes nq-cue-go {0%{scale:.91}40%{scale:1.16}100%{scale:1}}
+
+/* Use one painted trail for all directions. Keep the mouse itself upright. */
+.nq-hud .nq-prompt[data-swipe]:not([data-swipe=""]) .nq-badge {
+  width:3.8em;top:calc(50% - 2.63em);left:1.22em;
+}
+.nq-hud .nq-call[data-swipe]:not([data-swipe=""]) .nq-badge {
+  width:3.48em;left:-.1em;
+}
+.nq-hud .nq-prompt:is([data-swipe="right"],[data-swipe="left"],[data-swipe="up"]) .nq-badge::after,
+.nq-hud .nq-swipe-keys u {
+  content:"";background:url("art/punch-trail.png") center/100% 100% no-repeat;
+  display:block;width:4.5em;height:1.85em;
+}
+.nq-hud .nq-prompt[data-swipe] .nq-badge::after {
+  position:absolute;top:94%;left:calc(50% - 2.25em);
+  animation:nq-travel .82s ease-in-out infinite;
+}
+.nq-hud .nq-prompt[data-swipe="left"] .nq-badge::after,
+.nq-hud .nq-swipe-keys span:nth-child(2) u {rotate:180deg}
+.nq-hud .nq-prompt[data-swipe="up"] .nq-badge {translate:-.66em .85em;animation:none}
+.nq-hud .nq-prompt[data-swipe="up"] .nq-badge::after {
+  rotate:-90deg;top:calc(50% - .92em);left:calc(100% - 1.68em)
+}
+.nq-hud .nq-prompt[data-strike="release"] .nq-badge::after{animation:none}
+@keyframes nq-travel {0%,100%{transform:translateX(-.24em)}60%{transform:translateX(.3em)}}
+.nq-hud .nq-mousepad {width:23.5%;padding-inline:1.15em;font-size:.88em}
+.nq-hud .nq-swipe-keys,.nq-hud .nq-swipe-keys span{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.nq-hud .nq-swipe-keys {margin:.2em 0;font-weight:900;color:#ffda50}
+.nq-hud .nq-swipe-keys i {
+  width:1.85em;aspect-ratio:1;display:inline-block;
+  background:url('art/punch-mouse.png') 0 50%/200% 100% no-repeat;
+}
+.nq-hud .nq-swipe-keys span:nth-child(2) i,.nq-hud .nq-swipe-keys i+i {background-position:100% 50%}
+.nq-hud .nq-swipe-keys i+i {margin-left:-.42em}
+.nq-hud .nq-swipe-keys u {width:2.1em;height:1em;margin-right:.2em}
+.nq-hud .nq-swipe-keys span:last-child u {rotate:-90deg;margin:0 -.37em}
+@media(max-aspect-ratio:3/2){.nq-hud .nq-mousepad{font-size:.76em}}

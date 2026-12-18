@@ -100,7 +100,7 @@ internal enum class TrailItem(
     WEIGHT("沉劲", "重拳伤害+12%", BOON, 8, BREAK),
     HOLLOW("洞察", "命中弱点伤害+20%", BOON, 13, BREAK),
     FAULT("断层", "打甲伤害+35%，重拳+8%", BOON, 12, BREAK),
-    ARC("弧光", "摆拳和上勾拳伤害+32%", BOON, 17, BREAK),
+    ARC("弧光", "勾拳和上勾拳伤害+32%", BOON, 17, BREAK),
     BEAT("快节奏", "非重拳伤害+16%", BOON, 8, CHAIN),
     LINE("一线穿", "刺拳、直拳、快拳伤害+18%", BOON, 12, CHAIN),
     SWITCH("换边", "左右换手命中，伤害+20%", BOON, 13, CHAIN),

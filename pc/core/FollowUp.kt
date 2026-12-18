@@ -79,7 +79,7 @@ internal class FollowUp {
     val fraction get()=((1.0-cos(PI*(elapsed-segment).coerceIn(0f,1f)))*.5).toFloat()
     val spot get()=if(fraction<.5f)from else to
     private val sideLabel get()=when(hand){true->"左键";false->"右键";null->""}
-    private val nextMove get()=sideLabel+punchLabel(punch)
+    private val nextMove get()=sideLabel+punchLabel(punch,hand)
 
     /** Called only on an unaccepted strike. The detector reports a red-ring
      * lock only when both aim and contact agree, so a miss alone cannot tell
@@ -95,10 +95,10 @@ internal class FollowUp {
                 else -> "未计数 · 瞄准红圈点击"
             }
             Follow.SEQUENCE -> when {
-                s.left!=hand -> "换$sideLabel · "+punchLabel(punch)
+                s.left!=hand -> "换$sideLabel · "+punchLabel(punch,hand)
                 s.part==null -> "挥空了 · $nextMove"
                 punch==Punch.CROSS && s.motionType==Punch.UPPER -> "判成上勾 · 点按$sideLabel"
-                punch==Punch.CROSS && s.motionType==Punch.HOOK -> "判成摆拳 · 点按$sideLabel"
+                punch==Punch.CROSS && s.motionType==Punch.HOOK -> "判成勾拳 · 点按$sideLabel"
                 else -> "方向不对 · $nextMove"
             }
             Follow.TARGET -> when {
@@ -202,10 +202,10 @@ internal class FollowUp {
     }
 }
 
-internal fun punchLabel(p:Punch?):String=when(p) {
+internal fun punchLabel(p:Punch?,left:Boolean?=null):String=when(p) {
     Punch.JAB,Punch.CROSS -> "点按直拳"
-    Punch.HOOK -> "长按摆拳"
-    Punch.UPPER -> "长按配合 W 上勾拳"
+    Punch.HOOK -> when(left){true->"按住右拖 →"; false->"按住左拖 ←"; null->"左键右拖或右键左拖"}
+    Punch.UPPER -> "按住上拖 ↑"
     Punch.RAPID -> "快速直拳"
     Punch.CHARGE -> "亮金蓄力拳"
     else -> p?.label.orEmpty()

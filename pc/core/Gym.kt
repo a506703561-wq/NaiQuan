@@ -47,13 +47,13 @@ internal enum class GymSkill(
     val id:Int,val title:String,val call:String,val example:String,val kind:String,
     val debut:Int,val focus:Int=-1,val clip:String="",val optional:Boolean=false
 ) {
-    HEAVY(0,"重拳练习","长按鼠标 0.18 秒打勾拳，或蓄满 0.3 秒再松开","勾拳或蓄力拳命中，任意部位都算","FREE",1),
+    HEAVY(0,"重拳练习","按住左键右拖或右键左拖，原地按满 0.3 秒出蓄力拳","勾拳或蓄力拳命中，任意部位都算","FREE",1),
     GUARD(1,"绕过护架","它护住了脸，瞄准下方的肚皮","看护架  ›  找空当  ›  打肚皮","GUARD",1),
     RUSH(2,"瞄准连打","变红后 4 秒内打中 6 拳，同键也行，换靶继续累加","金圈预告 1.5 秒  ›  第一靶 2 秒  ›  第二靶 2 秒","BARRAGE",1),
-    SPRING(3,"肚皮弹簧","直拳或摆拳起手，2 秒内接上勾拳","左刺拳  ›  右上勾  ·  左右可互换","FREE",2,0),
+    SPRING(3,"肚皮弹簧","点按打直拳，2 秒内按住鼠标键上拖","点左键  ›  按住右键向上拖 ↑","FREE",2,0),
     CHAIN(4,"随机跟拳","按箭头打两拳，换手后至少有 2 秒","看左右键  ›  照箭头打  ›  换手接下一拳","SEQUENCE",1,clip="chain"),
-    PRESS(5,"奶蛙回旋","上勾后 2 秒内接摆拳，同键也行，打头有加成","左上勾  ›  右摆拳  ·  左右可互换","FREE",3,1),
-    SHAKE(6,"摇头晃脑","交替打三记摆拳，每拳间隔不超过 2 秒","左摆  ›  右摆  ›  左摆  ·  右手也可起手","FREE",4,2),
+    PRESS(5,"奶蛙回旋","先上拖打上勾，2 秒内接横向勾拳，打头有加成","按住左键上拖 ↑  ›  按住右键左拖 ←","FREE",3,1),
+    SHAKE(6,"摇头晃脑","左键右拖、右键左拖，交替三拳，每拳间隔不超过 2 秒","左键 →  ›  右键 ←  ›  左键 →","FREE",4,2),
     ARMOR(7,"破解霸体","重拳打肚皮，或等金段按 Q 或侧闪","重拳打断  或  金段完美防守","ARMOR",1,clip="brace"),
     TARGET(8,"蓄力追靶","$CHARGE_CUE，亮金再打靶心","长按 0.3 秒  ›  跟住移动靶  ›  亮金后松开","TARGET",1,clip="focus"),
     ESCAPE(12,"眩晕脱困","交替按 A、D，或交替点击鼠标左右键","交替按 A、D  ›  累计 6 次  ›  解除眩晕","ESCAPE",1,optional=true),
@@ -175,16 +175,16 @@ internal class SkillPractice(val skill:GymSkill,val manual:Boolean){
             else->"松开鼠标，打出终结拳"
         }
         GymSkill.HEAVY -> when{
-            progress<.40f -> "勾拳 · 长按鼠标 0.18 秒后松开"
+            progress<.40f -> "按住左键右拖 → 满 0.18 秒松开"
             progress<.72f -> "也可长按 0.3 秒 · 等拳套亮金"
             else -> "蓄力重拳 · 亮金后瞄准奶蛙松开"
         }
-        GymSkill.SPRING -> if(progress<.34f)"左键点按直拳或长按摆拳" else "W + 长按右键上勾 · 左右可互换"
-        GymSkill.PRESS -> if(progress<.34f)"W + 长按左键上勾" else "长按右键摆拳 · 打头有加成"
+        GymSkill.SPRING -> if(progress<.34f)"点左键，打出直拳" else "按住右键上拖 ↑ 松开打上勾"
+        GymSkill.PRESS -> if(progress<.34f)"按住左键向上拖 ↑" else "按住右键左拖 ← 打头有加成"
         GymSkill.SHAKE -> when{
-            progress<.34f -> "左摆起手 · 也可先出右拳"
-            progress<.67f -> "换右键长按出摆拳"
-            else -> "再换左键长按出摆拳"
+            progress<.34f -> "按住左键向右拖 →"
+            progress<.67f -> "换右键向左拖 ←"
+            else -> "再换左键向右拖 →"
         }
         else -> skill.example
     }
@@ -201,17 +201,17 @@ internal class SkillPractice(val skill:GymSkill,val manual:Boolean){
             f.hitBlocked -> "被挡住了 · 鼠标向下瞄准肚皮"
             else -> null
         }
-        GymSkill.SPRING -> if(f.comboStep>0)"长按配合 W 上勾 · 同键也可" else "直拳或摆拳起手 · 打肚皮有加成"
+        GymSkill.SPRING -> if(f.comboStep>0)"按住鼠标键上拖 ↑ 松开打上勾" else "点左键打肚皮，有伤害加成"
         GymSkill.PRESS -> when{
-            f.comboStep==0 -> "任一手先上勾 · 再接摆拳"
-            f.nextLeft==true -> "长按左键摆拳 · 打头有加成"
-            f.nextLeft==false -> "长按右键摆拳 · 打头有加成"
-            else -> "长按出摆拳 · 同键也能接"
+            f.comboStep==0 -> "按住左键上拖 ↑ 再接勾拳"
+            f.nextLeft==true -> "按住左键右拖 → 打头有加成"
+            f.nextLeft==false -> "按住右键左拖 ← 打头有加成"
+            else -> "左键右拖 → 或右键左拖 ←"
         }
         GymSkill.SHAKE -> when{
-            f.comboStep==0 -> "先长按出摆拳 · 任一手起步"
-            f.nextLeft==true -> "换左键长按出摆拳"
-            else -> "换右键长按出摆拳"
+            f.comboStep==0 -> "按住左键向右拖 →"
+            f.nextLeft==true -> "换左键向右拖 →"
+            else -> "换右键向左拖 ←"
         }
         GymSkill.BREACH -> when{
             f.breach>0f -> "重拳打任意部位 · 金圈伤害更高"
@@ -340,7 +340,7 @@ internal class SkillPractice(val skill:GymSkill,val manual:Boolean){
         s.part==null -> "挥空了 · 对准奶蛙再打"
         s.type==Punch.CHARGE -> "亮金后打中空当"
         s.heavy -> "重新瞄准奶蛙"
-        else -> "普通拳 · 长按后松开出重拳"
+        else -> "普通拳 · 原地按满 0.3 秒再松开"
     }
 
     // The next attempt can draw a different first hand and arrow. Never
@@ -368,9 +368,9 @@ internal class SkillPractice(val skill:GymSkill,val manual:Boolean){
             Cue.DODGE -> "侧闪早了 · 等金段再按 A 或 D"
             else -> "金段按 Q，或先重击肚皮"
         }
-        GymSkill.SPRING -> "直拳或摆拳后，长按配合 W 上勾"
-        GymSkill.PRESS -> "先上勾，2 秒内长按出摆拳 · 同键也行"
-        GymSkill.SHAKE -> "左右键交替 · 长按打三次摆拳"
+        GymSkill.SPRING -> "点左键打直拳，再按住右键上拖 ↑"
+        GymSkill.PRESS -> "左键上拖 ↑，2 秒内右键左拖 ←"
+        GymSkill.SHAKE -> "交替拖动三次 · 左键 → 右键 ← 左键 →"
     }
     fun advance(dt:Float):Boolean{wait=(wait-dt).coerceAtLeast(0f);return wait<=0f}
 }

@@ -1,3 +1,8 @@
+import {showRoute} from './route.js'
+import {showLocker} from './locker.js'
+import {showTraining} from './training.js'
+import {showTalents} from './talents.js'
+import {showRoster} from './roster.js'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
@@ -35,10 +40,32 @@ function glyph(parent,id){
   parent.append(svg)
 }
 
+function lootIcon(key,label){
+  if(/^kit[012]$/.test(key))return [5,11,4][Number(key.slice(-1))]
+  if(/^(kit|bag|review)/.test(key))return 0
+  if(/^set\d+$/.test(key))return [12,11,4,6,5,13,7,14,8,9][Number(key.slice(3))%10]
+  if(/^(set|sets|chart|soul|frozen)/.test(key))return 1
+  if(/^(pair|link)/.test(key))return 10
+  if(/^(stop|route|floor|lane)/.test(key))return 3
+  if(/锻造|强化|铁砧/.test(label))return 12
+  if(/生命|心脏|恢复|体力/.test(label))return 14
+  if(/金币|蛙魂|金钱|收益/.test(label))return 13
+  if(/鞋|速度|脚|闪避/.test(label))return 6
+  if(/拳|攻击|伤害|破韧|力量/.test(label))return 5
+  if(/护甲|护盾|防御|帽|盔/.test(label))return 4
+  if(/护符|项链|宝石/.test(label))return 9
+  if(/药|茶|水|休息/.test(label))return 8
+  if(/翅|飞|羽/.test(label))return 11
+  if(/^(item|gear|slot|piece|offer)/.test(key))return 7
+  if(/^(stats?|accept|pick)/.test(key))return 15
+  return 2
+}
+
 export class Menu {
   constructor(root,scene,action,sound) {
     this.root=root
     this.scene=scene
+    this.venue=scene.background
     this.action=action
     this.sound=sound
     this.loader=new GLTFLoader()
@@ -53,6 +80,15 @@ export class Menu {
   }
   model(s,dt) {
     this.preview.visible=false
+    const locker=s.menu && this.root.classList.contains('locker')
+    if(locker && !this.lockerArt){
+      this.lockerArt=new THREE.TextureLoader().load('./art/locker.png')
+      this.lockerArt.colorSpace=THREE.SRGBColorSpace
+    }
+    if(locker && this.lockerArt.image){
+      this.scene.background=this.lockerArt
+      s.displayRoom=true
+    }else if(this.scene.background===this.lockerArt)this.scene.background=this.venue
     if(!s.menu || s.fightId || !this.art) return
     const match=this.art.match(/^frog\/(?:trail\/)?(\w+)\.glb$/)
     if(match) {
@@ -73,7 +109,8 @@ export class Menu {
         this.preview.add(model)
       }
       this.preview.visible=true
-      this.preview.position.set(0,.94,0)
+      this.preview.position.set(locker?-.095:0,locker?1.12:.94,0)
+      this.preview.scale.setScalar(locker?1.05:1)
       if(this.previewFile!==file){this.previewFile=file;this.preview.rotation.y=-1.45}
       this.preview.rotation.y+=dt*.46
     } else if(!this.loading.has(file)) {
@@ -159,7 +196,7 @@ export class Menu {
       if(id==='fullscreen')el(b,'kbd','','F11')
       if(entry.desc)b.title=entry.desc
     }
-    el(bar,'span','edition',(s.testProfile?'全解锁测试版':'PC')+'  1.8.4')
+    el(bar,'span','edition',(s.testProfile?'全解锁测试版':'PC')+'  1.8.5')
     if(s.warning)el(root,'div','warning',s.warning)
     else if(this.wasHome && !this.checked && s.checkedIn){
       const toast=el(root,'div','earned')
@@ -189,11 +226,19 @@ export class Menu {
       for(const goal of s.goals)el(score,'span',goal.includes('★')?'won':'',goal)
     }
     const shortcuts=el(body,'div','shortcuts')
-    for(const [keys,hint] of [['A S D','左 / 下 / 右闪'],['Q E','左 / 右防'],['','点按直拳 · 长按勾拳'],['W','+ 长按上勾']]){
+    for(const [keys,hint] of [['A S D','左 / 下 / 右闪'],['Q E','左 / 右防'],['','点按直拳 · 原地长按重拳']]){
       const group=el(shortcuts,'span')
       if(keys)for(const k of keys.split(' '))el(group,'kbd','',k)
       else glyph(group,'mouse')
       el(group,'span','',hint)
+    }
+    const swipes=el(body,'div','swipeGuide')
+    for(const [key,dir,label] of [['L','right','左勾拳'],['R','left','右勾拳'],['L','up','左上勾'],['R','up','右上勾']]){
+      const step=el(swipes,'div')
+      el(step,'i','mouse'+key)
+      el(step,'b','trace '+dir)
+      el(step,'span','',label)
+      step.setAttribute('aria-label',(key==='L'?'左键':'右键')+({left:'左拖',right:'右拖',up:'上拖'})[dir]+label)
     }
     const actions=el(body,'div','breakActions')
     for(const it of m.items){
@@ -206,22 +251,22 @@ export class Menu {
   }
   panel(s,root,top){
     const m=s.menu
-    const dense=m.columns===2 && m.items.length>=12 && !m.items.some(it=>it.desc.length>44)
-    const panel=el(root,'section','panel'+(dense?' wide':'')+(s.page==='RESULT'?' result':''))
-    const head=el(panel,'header','head')
-    const symbol=({'剧情模式':'story','自由对战':'free','自由陪练':'gym','训练场':'gym','战绩图鉴':'star','奶蛙图鉴':'star','玩法说明':'mouse','游戏设置':'mouse'})[m.title]
-      || (m.art?.startsWith('arena/') || m.title.includes('拳套')?'gear':/天赋|升级|专长/.test(m.title)?'upgrade':
-        s.page==='RESULT'?'star':m.items.some(it=>it.id==='fight')?'gong':'trail')
+    const primary=m.items.some(it=>it.id==='fight')
+    const finish=s.page==='RESULT'
+    const short=m.items.length<=4 && m.items.every(it=>(it.desc||'').length<=31)
+    const panel=el(root,'section','folio'+(short?' compact':'')+(finish?' result':''))
+    const head=el(panel,'header','folioHead')
+    const symbol=finish?'star':primary?'gong':/天赋|升级|专长/.test(m.title)?'upgrade':'trail'
     el(head,'i','guideArt '+symbol)
     el(head,'h1','',m.title)
     if(m.back){
-      const back=el(head,'button','nav')
+      const back=el(head,'button','folioBack')
       glyph(back,'back')
       el(back,'span','','返回')
       el(back,'kbd','','Esc')
       back.onclick=()=>this.action(m.back)
     }
-    if(m.subtitle) el(panel,'div','sub',m.subtitle)
+    if(m.subtitle) el(panel,'div','folioSub',m.subtitle)
     if(s.firstBout){
       const group=el(panel,'div','guideSteps')
       const tips=[
@@ -229,7 +274,7 @@ export class Menu {
         s.firstRings?['dodge','看圈攻防','红圈点按出拳，黄圈按提示左闪 A、下闪 S、右闪 D']:
           ['shield','看盾防守','按住 Q 防左，E 防右，双盾同时按住 Q 和 E'],
         s.firstArmor?['force','先破护甲','瞄准肚皮，按住鼠标键，蓄满后松开']:
-          ['charge','打出组合技','先点肚皮，再按住 W 和鼠标键，松开鼠标出上勾拳']
+          ['charge','打出组合技','先点肚皮，再按住鼠标键向上拖，松开出上勾拳']
       ]
       for(const [icon,label,text] of tips){
         const row=el(group,'div','guideStep')
@@ -244,43 +289,27 @@ export class Menu {
     }
     const list=this.list=el(panel,'div','list')
     list.style.setProperty('--cols',m.columns)
-    const help=m.title==='玩法说明'
-    const talents=m.items.some(it=>it.id.endsWith('_branch0'))
-    if(talents)panel.classList.add('talents')
     for(const it of m.items){
-      const b=this.button(list,it,'card entry '+(it.accent||''))
       const key=it.id.replace(/^exp_\d+_/,'')
-      if(!it.enabled && !/^(exp_|volume_|music_)/.test(it.id))glyph(b,'lock')
-      if(help){
-        const art={lesson:'mouse',gym:'cup',rings:'shield',drill_READ:'aim',drill_HEAVY:'force',drill_SPRING:'charge',drill_ESCAPE:'dodge',drill_FINISH:'frog'}
-        if(art[key])el(b,'i','stamp '+art[key])
+      const b=this.button(list,it,'folioAction '+(it.accent||''))
+      const mark={fight:'play',rings:'settings',select:'select',retry:'retry',home:'home',next:'go',cancel:'back',return:'back',resume:'play',upgrade:'go',wear:'gear',equip:'gear',forfeit:'quit',abandon:'quit'}
+      if(!it.enabled)glyph(b,'lock')
+      else if(mark[key])glyph(b,mark[key])
+      else {
+        const i=lootIcon(key,it.label)
+        const icon=el(b,'i','folioIcon')
+        icon.style.backgroundPosition=(i%4*100/3)+'% '+(Math.floor(i/4)*100/3)+'%'
       }
-      if(talents && /^perk\d$/.test(key)){
-        // Keep both specializations underneath the branch that unlocks them.
-        const i=Number(key.slice(-1))-1
-        b.style.order=String(3+(i%2)*3+Math.floor(i/2))
-        if(!it.enabled)glyph(b,'lock')
-      }
-      if(/^glove\d$/.test(key)){
-        const i=Number(key.slice(-1))
-        const mitt=el(b,'i','stamp mitt')
-        mitt.style.backgroundPosition=(i%4*100/3)+'% '+(i>3?100:0)+'%'
-      }else if(/^branch\d$/.test(key)){
-        el(b,'i','stamp '+['force','shield','rich'][key.slice(-1)])
-      }else if(key==='tree'||key==='sign'){
-        el(b,'i','stamp '+(key==='tree'?'rich':'check'))
-      }
-      el(b,'span','label',it.label)
-      if(it.desc)el(b,'span','desc',it.desc)
-      if(help && /^(drill_|lesson)/.test(it.id))el(b,'small','try','练习 ›')
-      if(it.id==='fight')glyph(b,'play')
+      const copy=el(b,'div')
+      el(copy,'b','',it.label)
+      if(it.desc)el(copy,'span','',it.desc)
     }
     list.onpointerleave=()=>this.highlight()
-    const hint=el(panel,'div','hint')
+    const hint=el(panel,'div','folioHint')
     if(s.warning)hint.textContent=s.warning
     else{
       glyph(hint,'mouse')
-      el(hint,'span','',help?'点击招式，直接练习':m.items.some(it=>it.art)?'移入预览，点击选择':'点击选择')
+      el(hint,'span','',m.items.some(it=>it.art)?'移入预览，点击选择':'点击选择')
       el(hint,'span','scrollHint','滚轮查看更多 ↓')
       el(hint,'span','alt','方向键选择   /   Enter 确认')
     }
@@ -309,10 +338,19 @@ export class Menu {
     root.className=(home?'home':pause?'paused':'inner')+(same?' refresh':'')
     if(home)this.home(s,root)
     else if(pause)this.pause(s,root)
+    else if(['拳套商店','我的拳套'].includes(m?.title) || m?.items.some(it=>it.id.endsWith('_equip')))showLocker(this,s,root,el,glyph)
+    else if(['训练场','玩法说明','游戏设置'].includes(m?.title))showTraining(this,s,root,el,glyph)
+    else if(m?.items.some(it=>it.id.endsWith('_branch0')))showTalents(this,s,root,el,glyph)
+    else if(['剧情模式','自由对战','自由陪练','战绩图鉴','奶蛙图鉴'].includes(m?.title))showRoster(this,s,root,el,glyph)
+    else if(m?.items.some(it=>/_(rank|lane|floor)\d+$/.test(it.id)))showRoute(this,s,root,el,glyph)
     else if(m)this.panel(s,root,oldTop)
     this.checked=s.checkedIn
     this.wasHome=home
-    if(focus)this.cards.find(b=>!b.disabled&&b.dataset.id===focus)?.focus({preventScroll:true})
+    if(focus){
+      const clean=id=>id.replace(/^exp_\d+_/,'')
+      this.index=this.cards.findIndex(b=>clean(b.dataset.id)===clean(focus))
+      this.cards[this.index]?.focus({preventScroll:true})
+    }
   }
   key(e) {
     if(e.key==='Enter'){
@@ -341,6 +379,7 @@ export class Menu {
         if(cost<best){best=cost;target=b}
       }
     }
+    if(target)this.index=this.cards.indexOf(target)
     target?.focus({preventScroll:true})
     target?.scrollIntoView({block:'nearest'})
     return true

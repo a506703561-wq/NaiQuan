@@ -3,7 +3,7 @@ package dev.naiquan
 /** Directions are always relative to the player. A null impact means the punch missed. */
 enum class Part(val label: String) { HEAD("脸颊"), CHEST("胸口"), BELLY("肚皮"), LEFT("左侧腹"), RIGHT("右侧腹") }
 enum class Punch(val label: String) {
-    JAB("刺拳"), CROSS("直拳"), HOOK("摆拳"), UPPER("上勾拳"),
+    JAB("刺拳"), CROSS("直拳"), HOOK("勾拳"), UPPER("上勾拳"),
     DOUBLE("双拳齐出"), RAPID("连续快拳"), CHARGE("蓄力重拳")
 }
 
