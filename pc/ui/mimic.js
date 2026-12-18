@@ -33,7 +33,7 @@ function bindFace(rig) {
   };
   return {
     head, origin, material, bent, offset:new THREE.Vector3(), rotation:new THREE.Euler(),
-    weight:0,x:0,y:0,roll:0,blinkL:0,blinkR:0,jaw:0,smile:0,gazeX:0,gazeY:0,
+    weight:0,x:0,y:0,roll:0,
   };
 }
 
@@ -45,16 +45,13 @@ export function relaxFace(rig) {
   f.head.parent.add(...f.head.children);
   f.head.removeFromParent();
   rig.faceRig = null;
-  if (rig.mirror) rig.mirror.face = null;
 }
 
-const axes = ['x','y','roll','gazeX','gazeY'];
-const expressions = ['blinkL','blinkR','jaw','smile'];
+const axes = ['x','y','roll'];
 const { clamp, damp } = THREE.MathUtils;
 
-// The tracker supplies mirror-space control values, never camera pixels.
-// Eye blinks are much faster than head turns. An expired sample fades to the
-// mouse pose instead of freezing the last facial expression on the puppet.
+// Use head orientation from the nose and ears. Missing data fades gently
+// while blinking and expressions continue on the normal animation clock.
 export function mimic(rig, sample, dt) {
   if (!sample && !rig.faceRig) return null;
   const f = rig.faceRig ??= bindFace(rig);
@@ -66,10 +63,7 @@ export function mimic(rig, sample, dt) {
   for (const key of axes) {
     f[key] = damp(f[key], clamp(sample?.[key] || 0,-1,1), 21, dt);
   }
-  for (const key of expressions) {
-    const speed = key==='jaw' ? 33 : key==='smile' ? 21 : 55;
-    f[key] = damp(f[key], clamp(sample?.[key] || 0,0,1), speed, dt);
-  }
+
   // The egg, coil and quadruped have much shorter necks.
   const bend = rig.k>=2 && rig.k<=4 ? .62 : 1;
   f.rotation.set(f.y*.28*bend,f.x*.47*bend,-f.roll*.36*bend,'YXZ');

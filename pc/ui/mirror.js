@@ -1,4 +1,5 @@
-import { FaceCapture } from './face.js'
+import { BodyCapture } from './body.js'
+import { BodyGuide } from './mirror-body.js'
 
 const forms = ['本体奶蛙','蛋形奶蛙','盘卷奶蛙','四足奶蛙','比心奶蛙','反转·赫','奶龙模式','天使奶蛙','温柔奶蛙','顺转·苍','虚式·茈','慈爱奶蛙']
 const stages = ['黑金拳馆','雨夜巷口','云上礼堂','新宿街头']
@@ -19,17 +20,22 @@ export class Mirror {
       <header>
         <strong><i class="nqm-icon nqm-frog"></i>奶镜</strong>
         <div class="nqm-tip"><span>移动鼠标转头</span><span>左右键出拳</span><span><kbd>A S D</kbd> 闪避</span><span><kbd>Q E</kbd> 防守</span></div>
+        <div class="nqm-tip nqm-live" hidden><span>全身动捕</span><span>举手、下蹲或抬腿试试</span><span><kbd>1</kbd> 恢复自然动作</span></div>
         <button data-do="exit"><kbd>Esc</kbd> 返回</button>
       </header>
       <div class="nqm-pose" role="group" aria-label="动作"></div>
       <div class="nqm-tools">
         <div class="nqm-track">
           <button data-do="camera" aria-pressed="false">
-            <i class="nqm-icon nqm-camera"></i><b>开启面捕</b><kbd>C</kbd>
+            <i class="nqm-icon nqm-camera"></i><b>全身动捕</b><kbd>C</kbd>
           </button>
+          <div class="nqm-guide" hidden>
+            <canvas width="480" height="300" aria-label="全身动作镜像，蓝色左侧，红色右侧，黄色虚线代表未识别"></canvas>
+            <span>左</span><span>右</span>
+          </div>
           <div class="nqm-state" role="status"></div>
           <div class="nqm-help"></div>
-          <button data-do="calibrate" title="正视摄像头，保持自然表情"><kbd>V</kbd> 正脸校准</button>
+          <button data-do="calibrate" title="按下后有 3 秒时间退回镜头前"><kbd>V</kbd> <span>站姿校准</span></button>
           <small>本机处理 · 不保存真人画面</small>
         </div>
         <button data-do="photo" title="仅拍摄奶蛙，不含界面">
@@ -56,44 +62,77 @@ export class Mirror {
     this.recordText = this.recordButton.querySelector('b')
     this.camera = panel.querySelector('[data-do="camera"]')
     this.calibration = panel.querySelector('[data-do="calibrate"]')
-    this.capture = new FaceCapture((state,message)=>this.faceState(state,message))
-    this.faceState('off')
+    this.guide = new BodyGuide(panel.querySelector('.nqm-guide'),panel.querySelector('.nqm-help'))
+    this.capture = new BodyCapture((state,message)=>this.bodyState(state,message))
+    this.bodyState('off')
     panel.onclick = event => {
       const action = event.target.closest('button')?.dataset.do
       if (action) this.select(action)
     }
     document.body.append(panel)
   }
-  faceState(state, message=''){
-    const active = ['starting','searching','tracking'].includes(state)
+  bodyState(state, message=''){
+    const active = ['starting','searching','partial','tracking'].includes(state)
+    const following = state==='tracking' || state==='partial'
     const title = {
-      off:'摄像头已关闭', starting:'正在开启摄像头', searching:'未检测到人脸',
-      tracking:'正在跟随表情', error:'面捕暂不可用'
+      off:'摄像头已关闭', starting:'正在开启摄像头', searching:'等待入镜',
+      partial:'部分动作跟随中', tracking:'正在跟随全身动作', error:'动捕暂不可用'
     }
     const help = {
-      off:'让奶蛙跟着你转头、眨眼、微笑',
-      starting:'正在准备面捕，仍可用键鼠',
-      searching:'请正对镜头，保持面部明亮',
-      tracking:'正视镜头，保持自然表情',
+      off:'按 C 开启，让头和双脚入镜',
+      starting:'正对镜头，让头和双脚入镜',
+      searching:'正对镜头，让头和双脚入镜',
+      partial:'请站到画面中央，露出双脚',
+      tracking:'可直接跟随，按 V 校准',
       error:message || '请检查摄像头和系统权限'
     }
-    this.panel.dataset.face = state
+    this.panel.dataset.body = state
     this.camera.setAttribute('aria-pressed',String(active))
-    this.camera.querySelector('b').textContent = active ? '关闭面捕' : state==='error' ? '重试面捕' : '开启面捕'
-    this.calibration.disabled = state!=='tracking'
+    this.camera.querySelector('b').textContent = active ? '关闭动捕' : state==='error' ? '重试动捕' : '全身动捕'
+    this.calibration.disabled = !active
+    if(!active && this.countdown)this.endCalibration('')
     this.panel.querySelector('.nqm-state').textContent = title[state]
-    this.panel.querySelector('.nqm-help').textContent = help[state]
-    this.panel.querySelector('.nqm-tip span').textContent = state==='tracking'?'跟随面部动作':'移动鼠标转头'
+    this.guide.reset(state,help[state])
+    this.panel.querySelector('.nqm-tip').hidden = following
+    this.panel.querySelector('.nqm-live').hidden = !following
   }
   cameraOff(){
     this.capture.stop()
-    this.faceState('off')
+    this.bodyState('off')
+  }
+  toggleCalibration(){
+    if(this.countdown)return this.endCalibration('已取消校准')
+    if(!this.capture.active)return this.message('按 C 开启全身动捕')
+    this.countdown={readyAt:performance.now()+3000,visibleSince:null}
+    this.calibration.querySelector('span').textContent='取消校准'
+    this.calibration.title='再按一次 V 取消'
+    clearTimeout(this.notice)
+  }
+  endCalibration(text){
+    this.countdown=null
+    this.calibration.querySelector('span').textContent='站姿校准'
+    this.calibration.title='按下后有 3 秒时间退回镜头前'
+    this.message(text)
+  }
+  updateCalibration(body){
+    const timer=this.countdown,now=performance.now()
+    const left=timer.readyAt-now
+    if(left<=-7000)return this.endCalibration('未拍到全身，请按 V 重试')
+    const full=body && this.capture.state==='tracking'
+    timer.visibleSince=full ? timer.visibleSince ?? now : null
+    if(left<=0 && full && now-timer.visibleSince>=420 && this.capture.calibrate()){
+      return this.endCalibration('站姿已校准')
+    }
+    const text=left>0 ? '正对镜头站直　'+Math.ceil(left/1000) :
+      (full?'保持站姿':'请后退到全身入镜')+'　'+Math.ceil(7+left/1000)
+    const output=this.panel.querySelector('output')
+    if(output.textContent!==text)output.textContent=text
   }
   toggleCamera(){
     if (this.capture.active) return this.cameraOff()
     this.capture.start().catch(()=>{
       this.cameraOff()
-      this.faceState('error')
+      this.bodyState('error')
     })
   }
   refresh(){
@@ -148,10 +187,7 @@ export class Mirror {
   }
   select(action){
     if (action==='camera') return this.toggleCamera()
-    if (action==='calibrate') {
-      this.message(this.capture.calibrate()?'正脸已校准':'请先开启面捕并正对镜头')
-      return
-    }
+    if (action==='calibrate') return this.toggleCalibration()
     if (action==='exit') {
       this.cameraOff()
       if (this.recording) this.stop(true)
@@ -173,7 +209,10 @@ export class Mirror {
     s.foe = this.form+1
     s.scene = this.stage+1
     s.keys = [...this.keys].join('')
-    s.mirror = {x:this.x,y:this.y,left:this.left,right:this.right,pose:poses[this.pose],face:this.capture.sample()}
+    const body = this.capture.sample()
+    if(this.countdown)this.updateCalibration(body)
+    this.guide.update(body)
+    s.mirror = {x:this.x,y:this.y,left:this.left,right:this.right,pose:poses[this.pose],body,capturing:this.capture.active}
     this.left += dt
     this.right += dt
     if (this.recording){

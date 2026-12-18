@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { surgePose } from './surge.js';
 import { finishShot } from './knockout.js';
+import { trackBody, trackArm } from './body-rig.js';
+import { poseLegs, resetLegs } from './body-legs.js';
 import { mimic, relaxFace } from './mimic.js';
 
 // Metres, +Z towards the player. Directions and target labels are player-relative.
@@ -160,21 +162,18 @@ function expression(rig, a) {
   const blink = max(wave((t+.24*k)%4.31,0,.071,.14), seat*.98, laugh ? .83+.11*giggle : 0,
     s.phase === 'IMPACT' ? 1 : 0);
   const wink = a.mirror?.pose==='wink' ? 1 : intro && (k===5 || k===9) ? wave(p,.6,.67,.74) : 0;
-  const face = a.mirror?.face;
   if (glare) glare.visible = !!s.surge;
   for (const { d, eye, home } of rig.eyes) {
     eye.visible = !glare?.visible;
-    const lid = face && !laugh && !wink
-      ? max(blink*(1-face.weight), d<0 ? face.blinkL : face.blinkR) : blink;
-    const close = max(lid, d*wink), size = (glare ? .071 : 1)*(1+(.43+.178*d)*shock);
-    eye.scale.set(size,size*max(face ? .094 : .058,(1-close)*(1-.52*focus)),size);
+    const close = max(blink, d*wink), size = (glare ? .071 : 1)*(1+(.43+.178*d)*shock);
+    eye.scale.set(size,size*max(.058,(1-close)*(1-.52*focus)),size);
     eye.position.copy(home);
     eye.position.x -= .009*focus*d;
     eye.position.y += .021*shock-.013*focus + (dazed ? .012*sin(t*11.4)*d : 0);
     eye.position.z += .045*shock-.025*dent;
     if (a.mirror) {
-      eye.position.x += .011*a.mirror.x + .012*(face?.gazeX || 0);
-      eye.position.y -= .009*a.mirror.y + .010*(face?.gazeY || 0);
+      eye.position.x += .011*a.mirror.x;
+      eye.position.y -= .009*a.mirror.y;
     }
     eye.rotation.z = d*(.35*shock+.14*close+.36*focus-(tired ? .27 : 0));
   }
@@ -190,22 +189,6 @@ function expression(rig, a) {
   Smile.scale.set(1+jaw*.19, tired ? 3.2+breath*1.1 : angry ? 1.83 : 1+jaw*1.48, angry ? .65 : 1);
   Laugh.position.copy(rig.jaw).z += .007-.066*dent;
   Laugh.scale.set(.917+.105*jaw,.806+.214*jaw,1);
-  if (face && !wink && !laugh) {
-    // Keep a closed-lip smile distinct from speaking. Preserve the top lip
-    // while the jaw opens, by compensating the mouth mesh's central pivot.
-    const open = face.jaw, grin = face.smile;
-    Laugh.visible = open > .09;
-    Smile.visible = !Laugh.visible;
-    Smile.scale.set(1+.14*grin,1+2.3*grin+10*min(open,.09),1);
-    Smile.position.z += .008*grin;
-    const height = .07 + .93*open;
-    // The standard pear rig's tongue curves backwards by 7 cm. Shortening
-    // only its vertical axis would hide the bottom lip inside the cheek.
-    const pearMouth = k < 2 || k > 4;
-    Laugh.scale.set(.79+.15*open+.13*grin,height,pearMouth ? height : 1);
-    Laugh.position.y += .029*(1-height);
-    Laugh.position.z += (pearMouth ? .002 : -.004)*(1-height);
-  }
   if (Halo) {
     const flap = .157*sin(t*3.92) + (intro ? .42*sin(23*p) : 0);
     const fold = .19 + (a.guarding ? 1.19 : 0);
@@ -221,15 +204,17 @@ const entrances = [[.46,.115],[.466,.30],[.431,.382],[.538,.423],[.492,.355],
   [.408,.125],[.525,.197],[.487,.261],[.612,.355],[.376,.148],[.614,.317],[.824,.326],[.464,.079]];
 
 // A self-contained puppet mode, independent of fight contacts and timers.
-// Face movement, keyboard poses and each arm use separate input channels.
+// Body tracking, keyboard poses and each arm use separate input channels.
 function mirrorActing(rig, s, dt, t) {
   const m = s.mirror, keys = s.keys || '';
   const a = rig.mirror || { x:0, y:0, lean:0, duck:0, dance:0 };
   const alpha = damp(dt,17);
   a.pose = m.pose;
-  a.face = mimic(rig, m.face, dt);
-  a.x = lerp(a.x,clamp(m.face?.x ?? m.x ?? 0,-1,1),alpha);
-  a.y = lerp(a.y,clamp(m.face?.y ?? m.y ?? 0,-1,1),alpha);
+  const track = a.tracking = trackBody(a.tracking,m.body,dt);
+  const head = track?.head;
+  mimic(rig,head,dt);
+  a.x = lerp(a.x,clamp(head?.x ?? (track ? 0 : m.x ?? 0),-1,1),alpha);
+  a.y = lerp(a.y,clamp(head?.y ?? (track ? 0 : m.y ?? 0),-1,1),alpha);
   a.lean = lerp(a.lean,Number(keys.includes('D'))-Number(keys.includes('A')),alpha);
   a.duck = lerp(a.duck,Number(keys.includes('S')),alpha);
   a.dance = lerp(a.dance,a.pose==='dance' ? 1 : 0,alpha);
@@ -277,7 +262,7 @@ function mirrorHand(a,d,h,turn) {
 
 function poseBody(rig, s, dt, t, hit) {
   const { k, body, core } = rig;
-  if (!s.mirror && rig.mirror) relaxFace(rig);
+  if (!s.mirror && rig.mirror) releaseMirror(rig);
   const mirror = rig.mirror = s.mirror ? mirrorActing(rig,s,dt,t) : null;
   const intro = s.phase==='INTRO', victory = s.phase==='VICTORY' || s.phase==='RESULT';
   const knockout = s.phase==='IMPACT';
@@ -303,7 +288,8 @@ function poseBody(rig, s, dt, t, hit) {
   if (mirror) {
     const m = mirror, thrust = max(m.left,m.right);
     const squat = k>=2 && k<=4;
-    const torso = 1 - .78*(m.face?.weight || 0);
+    const tracked = m.tracking;
+    const torso = 1 - (tracked?.weight || 0);
     pitch += .22*m.y*torso + .13*m.duck + .071*thrust - (laugh ? .123 : 0);
     yaw += .39*m.x*torso + .19*(m.left-m.right) + .085*m.swing;
     roll -= .177*m.lean+.109*m.swing+.027*m.x*torso;
@@ -312,6 +298,23 @@ function poseBody(rig, s, dt, t, hit) {
     pos.y += .032*m.dance*(1-cos(11.6*t));
     pos.z += (squat ? .32 : .09)*thrust;
     if (squat) roll += .24*(m.left-m.right);
+    if (tracked) {
+      const w = tracked.weight, crouch = w*tracked.squat;
+      yaw += w*tracked.yaw;
+      pitch += w*tracked.pitch*(squat ? .5 : .78);
+      roll += w*tracked.roll*(squat ? .55 : .86);
+      pos.x += w*tracked.x;
+      pos.y -= (k===4 ? .036 : squat ? 0 : .1)*crouch;
+      press += (squat ? .17 : .06)*crouch;
+      // Egg and coil have no limb meshes. Transfer reach into a body bob.
+      if (k===2 || k===3) {
+        const l=tracked.left, r=tracked.right;
+        const rise = arm => max(0,arm.upper.y+arm.fore.y)*.5*arm.strength;
+        pos.y += .08*max(rise(l),rise(r));
+        roll += .18*(rise(l)-rise(r));
+        pos.z += .16*max(0,l.fore.z*l.strength,r.fore.z*r.strength);
+      }
+    }
   } else if (intro) {
     const [land,height] = s.level===22 ? [.587,.43] : entrances[s.level===0 ? 0 : s.level===21 ? 11 : k];
     const seconds = clock - land*(s.intro || 5), duration = sqrt(8*height/9.81);
@@ -630,6 +633,7 @@ function poseArm(rig, arm, a) {
     h.z = max(h.z,.51-.78*max(h.y-.79,0)-.93*h.x*h.x);
   }
   if (autoBend) hinge(b,origin,h,d,.325);
+  if (a.mirror?.tracking) shape = trackArm(rig,arm,h,b,turn) || shape;
   const alpha = damp(dt,attack || a.mirror ? 74 : 25);
   hand.lerp(h,alpha);
   if ((k===7 || k===10 || k===11) && abs(hand.z)<.34)
@@ -750,12 +754,26 @@ function conjunction(rig, s) {
 }
 
 const dentDepth = [.188,.112,.112,.075,.145];
+function releaseMirror(rig) {
+  relaxFace(rig);
+  resetLegs(rig);
+  rig.mirror = null;
+}
+
 function animate(rig, s, dt, time, hit) {
   const pose = poseBody(rig,s,dt,time,hit);
   kitState(rig,s);
   expression(rig,pose);
   for (const mesh of rig.soft) for (let i=0; i<6; i++) mesh.morphTargetInfluences[i] = hit.shape[i];
   for (const arm of rig.arms) poseArm(rig,arm,pose);
+  if (pose.mirror && rig.arms.length) {
+    poseLegs(rig,pose.mirror.tracking);
+    if (rig.legRig) {
+      const feet = rig.legRig.feet ??= [V(),V()];
+      rig.legRig.legs.forEach((leg,i) => leg.foot.getWorldPosition(feet[i]));
+      s.mirror.feet = feet;
+    } else s.mirror.feet = null;
+  }
   if (rig.rika) companion(rig,pose);
   if (rig.fallen) orbitDefeat(rig,s);
   conjunction(rig,s);
@@ -826,7 +844,7 @@ export class Fighter {
     this.clock += dt;
     if (this.current !== rig || this.fight !== s.fightId) {
       if (this.current) {
-        relaxFace(this.current);
+        if (this.current.mirror) releaseMirror(this.current);
         this.scene.remove(this.current.root);
       }
       if (rig) this.scene.add(rig.root);

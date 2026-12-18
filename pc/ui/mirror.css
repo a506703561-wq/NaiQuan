@@ -23,6 +23,7 @@
   color:var(--mirrorGold);text-shadow:0 .08em 0 #75251e,0 .12em .04em #020d1e}
 .nqm-tip {position:absolute;left:50%;transform:translateX(-50%);gap:1.3em;white-space:nowrap;font-size:.94em}
 .nqm-tip span {gap:.34em}
+.nqm-live span:first-child {color:var(--mirrorGold);font-style:italic}
 .nqm button[data-do=exit] {padding:.55em 1.4em}
 .nqm button[data-do=exit]::before,.nqm button[data-do=calibrate]::before,.nqm .nqm-pose button::before,
 .nqm .nqm-tools button::before,.nqm .nqm-switch::before,.nqm output::before {
@@ -54,9 +55,22 @@
 .nqm [data-do=camera][aria-pressed=true] {--stroke:7%}
 .nqm-state {color:#ffdd80;font-size:1em}
 .nqm-state::before {content:"";display:inline-block;width:.57em;height:.57em;border-radius:50%;background:currentColor;margin-right:.47em;vertical-align:.07em}
-.nqm[data-face=tracking] .nqm-state {color:#5cf5d7}
-.nqm[data-face=error] .nqm-state {color:#ff9885}
-.nqm[data-face=off] .nqm-state {color:#f7e8d7}
+.nqm[data-body=tracking] .nqm-state {color:#5cf5d7}
+.nqm[data-body=error] .nqm-state {color:#ff9885}
+.nqm[data-body=off] .nqm-state {color:#f7e8d7}
+.nqm-guide {position:relative;width:11.4em;height:7.1em;isolation:isolate}
+.nqm-guide::before {
+  content:"";position:absolute;inset:-19% -23%;z-index:-1;
+  background:url("art/brushes.png") 50% 36.69%/100% 522.5% no-repeat;
+}
+.nqm-guide canvas {display:block;width:100%;height:100%}
+.nqm-guide span {position:absolute;top:50%;translate:0 -50%;font-style:italic}
+.nqm-guide span:first-of-type {left:-.48em;color:#38caff}
+.nqm-guide span:last-child {right:-.48em;color:#ff6456}
+.nqm:has(.nqm-guide:not([hidden])) .nqm-tools {top:50%;gap:1.65vh}
+.nqm:has(.nqm-guide:not([hidden])) .nqm-track {padding:0;min-height:calc(9.4vh + 17.8em)}
+.nqm:has(.nqm-guide:not([hidden])) .nqm-state {margin-top:.35em}
+.nqm:has(.nqm-guide:not([hidden])) [data-do=camera] {margin-bottom:.3em}
 .nqm-help {font-size:.88em;max-width:18.5vw;text-wrap:balance}
 .nqm [data-do=calibrate] {margin:.33em auto;padding:.52em 1.6em}
 .nqm [data-do=calibrate]:disabled {display:none}

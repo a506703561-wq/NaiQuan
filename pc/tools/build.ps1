@@ -104,16 +104,16 @@ if (!$ZipOnly) {
     }
     Add-PackageTree "$pc/ui" 'ui'
     # The optional camera feature is entirely local, including the model and WASM runtime.
-    $model = 'face/face_landmarker.task'
-    if ((Get-FileHash -LiteralPath "$pc/$model").Hash -ne '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff') {
-        throw 'Unexpected face landmark model'
+    $model = 'body/pose_landmarker_full.task'
+    if ((Get-FileHash -LiteralPath "$pc/$model").Hash -ne '4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad') {
+        throw 'Unexpected pose landmark model'
     }
     Add-PackageFile "$pc/$model" "$app/$model"
     $vision = 'node_modules/@mediapipe/tasks-vision'
     foreach ($file in 'LICENSE','NOTICE','vision_bundle.mjs','wasm/vision_wasm_module_internal.js','wasm/vision_wasm_module_internal.wasm') {
         Add-PackageFile "$pc/$vision/$file" "$app/$vision/$file"
     }
-    Add-PackageFile "$pc/docs/face.md" 'licenses/face.md'
+    Add-PackageFile "$pc/docs/body.md" 'licenses/body.md'
     Add-PackageTree "$pc/runtime" 'runtime'
     $android = "$pc/../app/src/main"
     foreach ($dir in 'arena','frog') { Add-PackageTree "$android/assets/$dir" "assets/$dir" -Asset }
@@ -148,6 +148,7 @@ if (!$ZipOnly) {
 Electron $($meta.devDependencies.electron) 见 Electron.txt，Chromium 组件见 ../LICENSES.chromium.html。
 Three.js $($meta.dependencies.three) 见 ../resources/app/node_modules/three/LICENSE。
 Kotlin 标准库 2.1.20 © JetBrains 及贡献者，见 Apache-2.0.txt。
+MediaPipe Tasks Vision 和 Pose Landmarker Full 的来源及授权见 body.md 和 Apache-2.0.txt。
 OpenJDK 运行时由 jlink 生成，版本及许可见 ../resources/app/runtime/release 和 legal/java.base/。
 对应 Temurin 源码可在 https://github.com/adoptium/temurin21-binaries/releases 查找。
 "@ | Set-Content -LiteralPath "$out/licenses/PC.txt" -Encoding utf8

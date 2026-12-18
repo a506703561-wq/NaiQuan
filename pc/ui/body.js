@@ -7,26 +7,27 @@ const deviceErrors = {
   NotReadableError: '摄像头不可用，请关闭占用它的应用再试',
   AbortError: '摄像头已断开，请重新开启'
 }
-const unavailable = '面捕组件无法启动，请完整解压游戏后重试'
-const bound = x => Math.max(0, Math.min(1, x))
-const axis = (value, range) => Math.sign(value) * bound((Math.abs(value) - .015) / range)
-const flex = (value, neutral, max) => bound((value - neutral) / (max - neutral))
+const unavailable = '全身动捕组件无法启动，请完整解压游戏后重试'
+const stale = 280
+const complete = pts => pts?.length === 33 && pts.every(p =>
+  p && [p.x,p.y,p.z,p.visibility].every(Number.isFinite))
 
-function normalize(raw, center) {
-  return {
-    x: axis(raw.x - (center.x || 0), .55),
-    y: axis(raw.y - (center.y || 0), .43),
-    roll: axis(raw.roll - (center.roll || 0), .47),
-    gazeX: axis(raw.gazeX - (center.gazeX || 0), .55),
-    gazeY: axis(raw.gazeY - (center.gazeY || 0), .55),
-    blinkL: flex(raw.blinkL, Math.min(.42, (center.blinkL ?? .12) + .08), .77),
-    blinkR: flex(raw.blinkR, Math.min(.42, (center.blinkR ?? .12) + .08), .77),
-    jaw: flex(raw.jaw, Math.min(.18, (center.jaw || 0) + .04), .52),
-    smile: flex(raw.smile, Math.min(.32, (center.smile || 0) + .10), .81)
+// A cropped upper body is still useful. Require both shoulders plus head
+// or hips before driving a rig. Extrapolated ankles outside the video must
+// never enable calibration. An occluded wrist does not change the framing.
+export function framing(points, world) {
+  if (!complete(points) || !complete(world)) return 'searching'
+  const visible = i => {
+    const p = points[i]
+    return p.visibility >= .45 && p.x>0 && p.y>0 && p.x<1 && p.y<1
   }
+  const head = visible(0) || (visible(7) && visible(8))
+  const hips = visible(23) && visible(24)
+  if (!visible(11) || !visible(12) || (!head && !hips)) return 'searching'
+  return head && hips && [25,26,27,28].every(visible) ? 'tracking' : 'partial'
 }
 
-export class FaceCapture {
+export class BodyCapture {
   constructor(onState) {
     this.onState = onState
     this.state = 'off'
@@ -40,7 +41,7 @@ export class FaceCapture {
   }
   async start() {
     if (this.active) return
-    const session = this.session = { center:{}, busy:false, lastFace:0, lastTime:-100 }
+    const session = this.session = { center:null, pose:null, busy:false, lastPose:-Infinity, lastTime:-100 }
     this.setState('starting')
     const fail = reason => {
       if (this.session === session) this.stop(reason)
@@ -50,7 +51,7 @@ export class FaceCapture {
     const video = session.video = document.createElement('video')
     video.muted = true
     video.playsInline = true
-    session.timeout = setTimeout(() => fail('面捕启动超时，请检查摄像头后重试'), 18000)
+    session.timeout = setTimeout(() => fail('全身动捕启动超时，请检查摄像头后重试'), 18000)
     session.abort = new AbortController()
     const {signal} = session.abort
     window.addEventListener('pagehide', () => this.stop(), {signal})
@@ -61,7 +62,7 @@ export class FaceCapture {
       if (!await window.ring.camera(true)) return fail('摄像头未获授权')
       if (this.session !== session) return
       const stream = await media.getUserMedia({
-        video: {width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:24}},
+        video: {width:{ideal:960}, height:{ideal:720}, frameRate:{ideal:30}},
         audio: false
       })
       // The user may have closed the mirror while the OS permission dialog was open.
@@ -80,7 +81,7 @@ export class FaceCapture {
     }
     if (this.session !== session) return
     try {
-      const worker = session.worker = new Worker(new URL('./face-worker.js',import.meta.url), {type:'module'})
+      const worker = session.worker = new Worker(new URL('./body-worker.js',import.meta.url), {type:'module'})
       worker.onerror = worker.onmessageerror = () => fail(unavailable)
       worker.onmessage = ({data}) => {
         if (this.session !== session) return
@@ -90,8 +91,8 @@ export class FaceCapture {
           session.progress = performance.now()
           session.watch = setInterval(() => {
             const now = performance.now()
-            if (now - session.progress > 5500) fail('摄像头或面捕已停止，请重试')
-            else if (now - session.lastFace > 260) this.lost(session)
+            if (now - session.progress > 5500) fail('摄像头或全身动捕已停止，请重试')
+            else if (now - session.lastPose > stale) this.lost(session)
           }, 500)
           const next = async (time) => {
             if (this.session !== session) return
@@ -112,12 +113,16 @@ export class FaceCapture {
         } else if (data.type === 'sample') {
           session.busy = false
           const now = session.progress = performance.now()
-          if (data.pose && Object.values(data.pose).every(Number.isFinite)) {
-            session.raw = data.pose
-            session.lastFace = now
-            session.pose = normalize(data.pose, session.center)
-            this.setState('tracking')
-          } else if (now - session.lastFace > 260) {
+          const {points,world} = data
+          const state = framing(points,world)
+          if (state !== 'searching') {
+            session.lastPose = now
+            session.pose = {points,world,center:session.center,aspect:video.videoWidth / video.videoHeight}
+            // Brief occlusions during a step shouldn't flicker the controls.
+            if (state === 'tracking') session.lastFull = now
+            if (state === 'tracking' || this.state !== 'tracking' || now-session.lastFull > 160)
+              this.setState(state)
+          } else if (now - session.lastPose > stale) {
             this.lost(session)
           }
         } else fail(unavailable)
@@ -128,17 +133,19 @@ export class FaceCapture {
   }
   lost(session) {
     if (session !== this.session) return
-    session.pose = session.raw = null
+    session.pose = null
     this.setState('searching')
   }
   sample() {
-    return this.session?.pose || null
+    const s = this.session
+    return s && performance.now() - s.lastPose <= stale ? s.pose : null
   }
   calibrate() {
     const s = this.session
-    if (!s?.raw || performance.now() - s.lastFace > 260) return false
-    s.center = s.raw
-    s.pose = normalize(s.raw, s.center)
+    const pose = this.sample()
+    if (!pose || framing(pose.points,pose.world) !== 'tracking') return false
+    s.center = {points:pose.points,world:pose.world}
+    s.pose = {...pose,center:s.center}
     return true
   }
   stop(reason='') {

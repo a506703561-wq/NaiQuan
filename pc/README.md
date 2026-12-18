@@ -1,6 +1,6 @@
-# 奶拳 · Windows 键鼠版 1.8.8
+# 奶拳 · Windows 键鼠版 1.8.9
 
-**[下载 Windows x64 免安装包](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.8/NaiQuan-PC-1.8.8-win-x64.zip)**
+**[下载 Windows x64 免安装包](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.9/NaiQuan-PC-1.8.9-win-x64.zip)**
 
 完整解压 ZIP，双击 `奶拳.exe`。游戏自带运行环境，可离线游玩。建议 Windows 10/11 64 位，显卡需支持 WebGL 2。请保留程序旁的 `resources` 和其他文件。
 
@@ -48,8 +48,16 @@
 - 自由对战初始为 0/16。剧情获胜解锁对应奶蛙。每关两项挑战可分局完成，失败也能保留挑战星，只有胜利才算过关。
 - 集齐 36 星后可挑战觉醒奶蛙。完成真结局可用奶镜、无尽远征和连战。远征里打赢哪位首领，自由对战和自由陪练就能选哪位。陪练不影响战绩或解锁。
 - 商店、配装和选路都用菜单操作。擂台自动就位，空间斩仅劈开虚拟场景。
-- 奶镜可用键鼠控制，按 C 开关[摄像头面捕](docs/face.md)，保持自然表情按 V 校准。面捕默认关闭，开启后在本机离线运行。P 拍照，R 录制最多 90 秒的无声 WebM，只保存游戏画面。
+- 奶镜可用键鼠或摄像头控制。摄像头默认关闭，开启后在本机离线运行。P 拍照，R 录制最多 90 秒的无声 WebM，只保存游戏画面。
 - 进度保存在 `%APPDATA%\NaiQuanPC\save`，与 PICO 分开。安装新版时可解压到新目录继续使用本机进度。
+
+## 奶镜 · 全身动捕
+
+进入奶镜，按 **C** 打开摄像头。小骨架亮起就能跟随动作。按 **V** 后有 3 秒时间退回镜头前，正面站直并让双脚入镜。按 **1** 恢复自然跟随。
+
+![奶镜全身动捕，测试视频驱动奶蛙单腿站立、双手上举](docs/body.png)
+
+[全身动捕说明与模型来源](docs/body.md)
 
 ## 从源码构建
 
@@ -71,7 +79,9 @@ java -cp $cp dev.naiquan.ControlsTest
 java -cp $cp dev.naiquan.CampaignTest
 node tests/BoxingArmTest.mjs
 node tests/FightPromptTest.mjs
-.\dist\NaiQuan-PC-1.8.8-win-x64\奶拳.exe --verify-pc
+node tests/BodyCaptureTest.mjs
+node tests/BodyRigTest.mjs
+.\dist\NaiQuan-PC-1.8.9-win-x64\奶拳.exe --verify-pc
 ```
 
 [界面原画和生图提示](docs/art-prompts.md)

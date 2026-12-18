@@ -321,7 +321,7 @@ export class Stage {
         scene.add(this.world, this.foreground);
         this.wanted = -1;
         this.cache = new Map();
-        this.now = this.lean = this.duck = this.bump = this.kick = 0;
+        this.now = this.lean = this.duck = this.bump = this.kick = this.bodyView = 0;
         this.look = new V();
         const key = new THREE.DirectionalLight(0xffefd8, 2.04);
         key.position.set(-3.5, 5, 4);
@@ -333,6 +333,7 @@ export class Stage {
         this.world.add(this.dust);
         this.wash = floorLight(this.world, map, 5.9, 5.9, 0xffc786, .22, true);
         this.shadow = floorLight(this.world, map, 1.62, 1.14, 0x0a0315, .82, false);
+        this.footShadows = [0, 1].map(() => floorLight(this.world, map, .61, .66, 0x090315, .85, false));
         this.sparks = new Sparks(scene, map);
         this.knockout = new KnockoutFx(scene);
         this.hands = [-1, 1].map(side => new Hand(side, this.foreground, map));
@@ -379,6 +380,9 @@ export class Stage {
         this.kick *= Math.exp(-21 * dt);
         const bob = Math.sin(this.now * 2.5);
         const inner = s.page === 'MENU' || s.page === 'RESULT';
+        // Keep the extra headroom during short tracking losses, so the
+        // camera never pumps while a wrist or ankle leaves the frame.
+        this.bodyView = s.mirror ? damp(this.bodyView, s.mirror.capturing ? 1 : 0, 8, dt) : 0;
         const offset = bout || s.mirror ? 0 : inner ? .60 : .44;
         // Off-axis framing keeps the hero frontal beside both widths of menu.
         const low = s.foe === 4 && !s.boss;
@@ -401,9 +405,11 @@ export class Stage {
             c.lookAt(this.look);
             c.rotateZ(-.073 * this.lean + .014 * this.bump * Math.sin(this.now * 66));
         } else {
-            const back = Math.max(1, (wide ? 1.65 : 1.42) / c.aspect) * (inner ? 1.30 : s.mirror ? 1.23 : 1);
-            c.position.set(.16 * Math.sin(this.now * .42), 1.04 + .018 * bob, 2.22 * back);
-            c.lookAt(0, (low ? .55 : wide ? .846 : .792) - (s.mirror ? .1 : 0), 0);
+            const back = Math.max(1, (wide ? 1.65 : 1.42) / c.aspect) * (inner ? 1.30 : s.mirror ? 1.23 + this.bodyView * .16 : 1);
+            const drift = 1 - this.bodyView;
+            c.position.set(.16 * Math.sin(this.now * .42) * drift, 1.04 + .018 * bob * drift, 2.22 * back);
+            const height = (low ? .55 : wide ? .846 : .792) - (s.mirror ? .1 : 0);
+            c.lookAt(0, height + .15 * this.bodyView, 0);
         }
         c.updateMatrixWorld(true);
         this.foreground.position.copy(c.position);
@@ -433,7 +439,19 @@ export class Stage {
         }
         const center = s.targets?.BELLY;
         this.shadow.position.set(center?.x || 0, .009, (center?.z || .25) - .25);
-        this.shadow.material.opacity = s.hideFighter ? 0 : s.flight > 0 ? .23 : .85;
+        const feet = s.mirror?.feet;
+        this.shadow.material.opacity = s.hideFighter ? 0 : s.flight > 0 ? .23 : feet ? .64 : .85;
+        // Project each ankle onto the floor. A lifted foot casts a broader,
+        // much lighter shadow than a planted foot, even when crossing legs.
+        for (const [index, shadow] of this.footShadows.entries()) {
+            const ankle = feet?.[index];
+            shadow.visible = !!ankle && !s.hideFighter;
+            if (!shadow.visible) continue;
+            const lift = smoothstep(ankle.y, .093, .34);
+            shadow.position.set(ankle.x, .01, ankle.z + .05);
+            shadow.material.opacity = .88 - .78 * lift;
+            shadow.scale.setScalar(1 + .55 * lift);
+        }
         this.rim.color.setHex(s.surge?.kind === 'RIFT' ? 0xff6555 : s.surge || id === 23 ? 0xcb82ff
             : id === 6 ? 0x76eaff : 0xffce85);
         this.wash.material.color.copy(this.rim.color);

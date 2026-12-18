@@ -144,11 +144,11 @@ module.exports = async (win, data) => {
       await wait('checkState.inMirror && checkState.ready')
       if(process.argv.includes('--use-fake-device-for-media-stream')){
         await tap('C')
-        await wait("['searching','tracking'].includes(document.querySelector('.nqm').dataset.face)",25000)
+        await wait("['searching','partial','tracking'].includes(document.querySelector('.nqm').dataset.body)",25000)
         await sleep(600)
         await capture('mirror-camera')
         await tap('C')
-        await wait("document.querySelector('.nqm').dataset.face==='off'")
+        await wait("document.querySelector('.nqm').dataset.body==='off'")
       }
       await tap('P')
       await tap('R')
