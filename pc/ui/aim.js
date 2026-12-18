@@ -77,7 +77,8 @@ export class Sight {
       c.lineWidth=4*u;c.strokeStyle='#101321ef';c.strokeText(text,x,y)
       c.fillStyle=color;c.fillText(text,x,y)
     }
-    const play=s.phase==='FIGHT' && !s.surge && !s.resuming && s.flight<=0
+    const guarding=s.qte>0 && !s.readRing && (!s.follow || s.follow==='NONE')
+    const play=s.phase==='FIGHT' && !s.surge && !s.resuming && s.flight<=0 && !guarding
     const target=this.primary || s.rushPreview || s.barragePreview
     let ring
     if(play && s.follow==='NONE' && !s.readRing && s.guardPart!==s.weak && s.weak && !target){
@@ -126,38 +127,30 @@ export class Sight {
     // Share the exact operation with both cards. The reticle is a measure
     // of *this* punch, not the separate countdown to lose a combo.
     const [x,y]=[this.x,this.y]
+    // The HUD places the illustrated gesture next to this frame's reticle.
+    Object.assign(s.sight,{x,y,ring})
     s.punchPrompt=fightPrompt(s)
     const cue=s.punchPrompt[4]
     const hold=cue?.hand==='R'?s.holdR:cue?.hand==='L'?s.holdL:Math.max(s.holdL,s.holdR)
     const release=cue?.stage==='release'
     const color=release?GOLD:s.aim?PEARL:'#c5d7dc'
     const p=[x,y]
-    // Guide the player from the press position, independently of the locked hit.
-    if(cue?.swipe && (cue.stage==='hold' || cue.stage==='draw')){
-      const d=s['drag'+cue.hand]
-      const ox=x-(d?.x||0)*this.h/1080,oy=y-(d?.y||0)*this.h/1080
-      c.save()
-      c.translate(ox,oy)
-      c.scale(u,u)
-      c.rotate(cue.swipe==='up'?-Math.PI/2:cue.swipe==='left'?Math.PI:0)
-      c.beginPath()
-      c.moveTo(16,0);c.lineTo(78,0)
-      c.moveTo(63,-9);c.lineTo(78,0);c.lineTo(63,9)
-      c.strokeStyle='#101427';c.lineWidth=9;c.stroke()
-      c.strokeStyle=GOLD;c.lineWidth=5;c.stroke()
-      c.beginPath();c.arc(17+(performance.now()%640)/640*51,0,4,0,PI2)
-      c.fillStyle=PEARL;c.fill()
-      c.restore()
-      if(d)circle([ox,oy],8*u,cue.hand==='L'?RED:'#16beff',3)
-    }
     circle(p,11*u,color,1.8)
     circle(p,2.3*u,color,1,1,color)
     if(hold>0 && cue?.limit)circle(p,17*u,release?GOLD:MINT,3.8,cue.fill)
-    const hint=release?'松开！':cue?.stage==='charging'?'蓄力中':
-      cue?.stage==='draw'?s.punchPrompt[1]:cue?.stage==='cancel'?'按 F 取消':
-      cue?.stage==='aim'?cue.sub:''
-    const text=[cue?.swipe?'':labels[s.aim],hint].filter(Boolean).join(' · ')
-    if(text && s.readRing!=='EVADE' && (!s.surge || s.surge.kind==='ECHO')){
+    // The small white sight suggests where to point a straight. Never add
+    // a second target on top of an active red/gold ring or an automatic hook.
+    const spot=cue?.target || (!s.aim && cue?.suggested)
+    if(play && !ring && spot && this.nodes[spot] && spot!==s.weak){
+      const pos=this.nodes[spot]
+      const radius=(24+2*Math.sin(6*(s.anim||0)))*u
+      circle(pos,radius,PEARL,2.5)
+      circle(pos,3*u,PEARL,1,1,PEARL)
+      s.sight.ring={x:pos[0],y:pos[1],outer:radius}
+      s.sight.focus=pos
+    }
+    const text=cue?.swipe || cue?.target || cue?.suggested ? '' : labels[s.aim]
+    if(!guarding && text && s.readRing!=='EVADE' && (!s.surge || s.surge.kind==='ECHO')){
       let baseline=y+32*u
       // Allow space for the shrinking halo plus the text outline.
       if(ring && Math.abs(x-ring.x)<ring.outer+65*u && Math.abs(baseline-ring.y)<ring.outer+14*u){

@@ -13,6 +13,8 @@ function icon(el,parent,id){
   const x=[.45,33.08,66.23,99.3][n%4]
   const y=[.54,33.06,66.1,99.04][Math.floor(n/4)]
   art.style.backgroundPosition=x+'% '+y+'%'
+  // Keep the blue hook pointing right and the red hook pointing left.
+  if(id==='drill_CHAIN')art.style.scale='-1 1'
   art.ariaHidden='true'
   return art
 }

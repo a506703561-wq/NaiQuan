@@ -10,6 +10,8 @@ body.play{cursor:none}
 #boot img{width:min(55vw,650px);margin:auto}
 #boot b{font-size:1.12rem;color:var(--gold);letter-spacing:.25em;white-space:pre-line}
 #menu{
+  --input-left:#38caff;
+  --input-right:#ff6354;
   --brush:url("art/brushes.png");
   --goldBrush:var(--brush) 50% 7%/100% 522.5% no-repeat;
   --blueBrush:var(--brush) 50% 36.69%/100% 522.5% no-repeat;
@@ -152,7 +154,7 @@ body.play{cursor:none}
 #menu .guideArt.free{background-position:100% 0}
 #menu .guideArt.trail{background-position:100% 100%}
 #menu .guideArt.gym{background-position:0 100%}
-#menu .lessonLink .guideArt{width:2.45em;margin:-.5em -.1em -.5em -.85em;transform:rotate(-9deg)}
+#menu .lessonLink .guideArt{width:2.45em;margin:-.5em -.1em -.5em -.85em;transform:rotate(-9deg) scaleX(-1)}
 #menu.paused{justify-content:center;background:radial-gradient(#0109156b,#000813d9);backdrop-filter:blur(4px)}
 #menu .break{width:min(68vw,110vh);padding:0;max-height:95vh;overflow:hidden}
 .breakHero{flex:none;padding:0 6.2%;height:min(23vh,14vw);display:flex;flex-direction:column;justify-content:center;background:url("art/intermission.png") 50% 52% / cover;position:relative;box-shadow:inset 0 -2.2rem 2rem -1.1rem #041221}
@@ -168,6 +170,8 @@ body.play{cursor:none}
 .shortcuts{padding:1.03em 0;border-top:1px solid #9ccde42b;border-bottom:1px solid #9ccde42b;margin:1.16em 0 1.25em;display:flex;gap:.7em;justify-content:space-between;color:#e5ecf7;font-size:.91rem;flex-wrap:wrap}
 .shortcuts>span{display:flex;align-items:center;gap:.28em;white-space:nowrap}
 .shortcuts>span span{margin-left:.16em}
+#menu .shortcuts :is(.keyA,.keyQ){background:var(--input-left);box-shadow:inset 0 -.15em 0 #1382b9}
+#menu .shortcuts :is(.keyD,.keyE){background:var(--input-right);box-shadow:inset 0 -.15em 0 #bd372f}
 .shortcuts svg{color:#ffda63}
 .breakActions{display:flex;flex-wrap:wrap;gap:.65em}
 #menu .breakBtn{display:flex;align-items:center;justify-content:center;gap:.56em;padding:1.1em .44em;flex:1 1 auto;background:#0f2539d9;border:1px solid #9ccde441;border-radius:.22em;isolation:isolate}
@@ -211,10 +215,12 @@ body.play{cursor:none}
 @media(prefers-reduced-motion:reduce){#menu *,#menu :before,#menu :after{transition:none!important;animation:none!important}}
 .swipeGuide{display:flex;justify-content:space-around;gap:1em;margin:0 0 1.1rem}
 .swipeGuide>div{display:flex;align-items:center;gap:.4em;white-space:nowrap;font-size:.96rem;font-weight:800}
-.swipeGuide i{width:2.5em;height:2.5em;background:url("art/punch-mouse.png") 0 50%/200% 100% no-repeat}
-.swipeGuide .mouseR{background-position:100% 50%}
-.trace{display:block;width:1.62em;height:.2em;background:currentColor;position:relative;margin-right:.4em;color:#ff7263}
-.mouseR+.trace{color:#5fe7ff}
+/* Swap the painted halves and reflect the mouse only, leaving arrows and labels intact. */
+#menu .lessonLink .guideArt,.swipeGuide i,.mt-mouse{background:url("art/punch-mouse.png") 100% 50%/200% 100% no-repeat}
+.swipeGuide i{width:2.5em;height:2.5em;transform:scaleX(-1)}
+.swipeGuide .mouseR,.mt-R .mt-mouse{background-position:0 50%}
+.trace{display:block;width:1.62em;height:.2em;background:currentColor;position:relative;margin-right:.4em;color:var(--input-left)}
+.mouseR+.trace{color:var(--input-right)}
 .trace:before,.trace:after{content:"";position:absolute;top:50%}
 .trace:before{width:.45em;height:.45em;background:currentColor;border-radius:50%;transform:translateY(-50%)}
 .trace:after{width:.52em;height:.52em;border:solid currentColor;border-width:.23em .23em 0 0;right:0;transform:translateY(-50%) rotate(45deg)}

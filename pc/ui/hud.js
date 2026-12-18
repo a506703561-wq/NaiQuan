@@ -15,11 +15,11 @@ const lessons = [
 ]
 const surgeMoves = {
   LEFT:'A 左闪', RIGHT:'D 右闪', DUCK:'S 下闪',
-  BLOCK_LEFT:'只按 Q 左防', BLOCK_RIGHT:'只按 E 右防', BLOCK_BOTH:'Q + E 双防'
+  BLOCK_LEFT:'只按住 Q 左防', BLOCK_RIGHT:'只按住 E 右防', BLOCK_BOTH:'同时按住 Q + E'
 }
 const surgePrep = {
   RIFT:'看方向，按 A、S、D 闪避',
-  ORBIT:'单防只按一键，双防按 Q + E',
+  ORBIT:'蓝盾按 Q，红盾按 E，双盾一起按',
   ECHO:'瞄准对手，12 秒内打满 40 拳'
 }
 const meter = value => Math.min(1, Math.max(0, value || 0))
@@ -36,21 +36,33 @@ function clock(s) {
 }
 
 
+// Preview the first real guard, without advancing the simulation's scoring clock.
+function orbitCue(b) {
+  if (b?.kind !== 'ORBIT' || b.depleted || b.settling || b.retreating) return null
+  if (b.releaseAge >= 0) return b.prompt
+  if (b.releaseAge < -1.2 || b.guardSide == null) return null
+  return b.guardSide < 0 ? 'BLOCK_LEFT' : b.guardSide > 0 ? 'BLOCK_RIGHT' : 'BLOCK_BOTH'
+}
+
 function bossPrompt(b,s) {
   const count = b.successes + ' / ' + b.beats
   if (b.depleted || b.settling) {
-    const verdict = b.depleted ? '失守' : b.passed ? '全数化解' : '未能完全化解'
-    return [b.title + '   ' + count, verdict, b.passed ? 'mint' : 'red']
+    const result = {ORBIT:'防住', RIFT:'闪过', ECHO:'命中'}[b.kind]
+    return [b.title + (b.passed ? '   ·   全数化解' : ''), result + ' ' + count, b.passed ? 'mint' : 'red']
   }
   if (b.retreating || b.releaseAge < 0) {
     const lead = b.retreating ? '准备' : ticks(-b.releaseAge)
+    const preview = orbitCue(b)
+    if (preview) return ['第一击   ·   ' + lead, surgeMoves[preview], 'gold']
     return [b.title + '   ·   ' + lead, surgePrep[b.kind], 'gold', b.charge]
   }
   if (b.kind === 'ECHO') {
     return punchCue(s,'对波 ' + count + ' · ' + ticks(b.span-b.releaseAge),'RAPID',
       {goal:'瞄准光束中心',remaining:1-b.progress})
   }
-  const action = surgeMoves[b.prompt] || '准备接招'
+  let action = surgeMoves[b.prompt] || '准备接招'
+  if (b.prompt === 'BLOCK_LEFT' && s.keys?.includes('E')) action = '松开 E，只按住 Q'
+  if (b.prompt === 'BLOCK_RIGHT' && s.keys?.includes('Q')) action = '松开 Q，只按住 E'
   return [b.title + '   ' + (b.index + 1) + ' / ' + b.beats + (b.ready ? '   ·   保持' : ''),
     action, b.ready ? 'mint' : 'gold', 1 - b.beatProgress]
 }
@@ -201,18 +213,25 @@ function actionBadge(s) {
   return 'punch'
 }
 
+function shield(side, key) {
+  return '<div class="nq-shield nq-' + side[0] + '" data-h="' + side + '" hidden>' +
+    '<strong>' + key + '</strong><b data-h="' + side + 'label"></b>' +
+    '<span><i data-h="' + side + 'time"></i></span></div>'
+}
+
 const plate = vitals('you', '耐力', '能量') + vitals('foe', '破韧', '怒气') +
   '<div class="nq-clock" data-h="clock"></div>' +
-  '<div class="nq-shield nq-l" data-h="left">Q</div><div class="nq-shield nq-r" data-h="right">E</div>' +
+  shield('left', 'Q') + shield('right', 'E') +
   '<div class="nq-evade" data-h="evade"></div>' +
-  '<div class="nq-keys"><i class="nq-badge" data-icon="keyboard"></i><div><kbd>A</kbd> 左闪　<kbd>S</kbd> 下闪　<kbd>D</kbd> 右闪</div>' +
-  '<div><kbd>Q</kbd> 左防　<kbd>E</kbd> 右防　<kbd>T</kbd> 挑衅</div>' +
+  '<div class="nq-keys"><i class="nq-badge" data-icon="keyboard"></i><div><kbd data-key="A">A</kbd> 左闪　<kbd>S</kbd> 下闪　<kbd data-key="D">D</kbd> 右闪</div>' +
+  '<div><kbd data-key="Q">Q</kbd> 左防　<kbd data-key="E">E</kbd> 右防　<kbd>T</kbd> 挑衅</div>' +
   '<div><kbd data-key=" ">空格</kbd> 拳域　 <kbd>Esc</kbd> 暂停</div></div>' +
   '<div class="nq-mousepad"><i class="nq-badge" data-icon="mouse"></i><div class="nq-note"><div class="nq-goals" data-h="note"></div>' +
   '<div class="nq-mouse"><kbd data-key="L">左键</kbd> / <kbd data-key="R">右键</kbd> 点按直拳 · 长按蓄力</div>' +
   '<div class="nq-swipe-keys"><span><i></i><u></u>左勾</span><span><i></i><u></u>右勾</span>' +
   '<span><i></i><i></i><u></u>上勾</span></div><div>免瞄准，划一下出拳　<kbd>F</kbd> 取消</div></div></div>' +
   instruction('tip', '') + instruction('call', 'side') +
+  '<div class="nq-pointer" data-h="pointer" aria-hidden="true" hidden><i></i><b data-h="gesture"></b></div>' +
   '<div class="nq-tag" data-h="tag"></div><div class="nq-effect" data-h="effect"></div>' +
   '<div class="nq-kanji" data-h="chant" lang="ja"></div>' +
   '<div class="nq-pop" data-h="pop"></div><div class="nq-flash" data-h="flash"></div>'
@@ -389,6 +408,83 @@ export class Hud {
     this.call = {x:px, y:py, side, w, h}
   }
 
+  // Keep the button and its painted motion trail together. Moving the group
+  // across the reticle must never mirror the hand or the required gesture.
+  placePointer(s, cue) {
+    const {pointer,gesture} = this.el
+    if (pointer.hidden !== !cue) pointer.hidden = !cue
+    if (!cue) return
+    const {x,y,ring} = s.sight
+    const {hand,stage,swipe,move,either,suggested} = cue
+    const target = cue.target || (suggested && (s.aim || suggested))
+    const dir = stage === 'cancel' ? '' : swipe
+    const mouse = either ? 'either' : hand
+    if (pointer.dataset.mouse !== mouse) pointer.dataset.mouse = mouse
+    if (pointer.dataset.swipe !== dir) pointer.dataset.swipe = dir
+    if (pointer.dataset.strike !== stage) pointer.dataset.strike = stage
+    const verb = stage === 'cancel' ? '换键' : stage === 'release' ? '松开出拳' :
+      stage === 'aim' || (stage === 'tap' && target && s.aim !== target) ? '瞄准' :
+      stage === 'tap' ? (move === 'RAPID' ? '连点' : '点按') : '蓄力'
+    const part = stage === 'tap' || stage === 'aim' ? parts[target] || '' : ''
+    const label = dir ? '' : verb + part
+    set(gesture, label)
+    const w = innerWidth, h = innerHeight, u = Math.max(9, Math.min(28, w*.0112, h*.02))
+    const width = (label.length>2 ? 6 : dir && dir !== 'up' ? 6.85 : 3.6)*u
+    const height = (dir === 'up' ? 6.85 : dir ? 3.6 : 4.7)*u
+    const gap = 1.48*u, pad = .6*u
+    // Keep the complete arrow between the score belts and lower controls.
+    // Reserve less space in unusually short windows so the cue stays visible.
+    const upperEdge = Math.min(h*.2, h*.018 + 7.7*u)
+    const lowerEdge = Math.min(h*.22, 10.7*u)
+    const top = Math.max(upperEdge, Math.min(h-height-lowerEdge, y-height+1.8*u + (dir ? 0 : 1.1*u)))
+    const candidate = side => {
+      let edge = x + gap*side
+      if (ring && Math.abs(y-ring.y) < ring.outer+height && Math.abs(x-ring.x) < ring.outer+width+gap)
+        edge = side*Math.max(side*edge, side*ring.x + ring.outer + pad)
+      const left = side === 1 ? edge : edge-width
+      const overlaps = this.call && Math.abs(left+width/2-this.call.x) < 7.6*u+width/2 &&
+        Math.abs(top+height/2-this.call.y) < 4.8*u+height/2
+      const cost = Math.abs(x-edge) + (left<pad || left+width>w-pad ? w : 0) + (overlaps ? 10*u : 0)
+      return {left,cost}
+    }
+    const prefer = dir === 'left' || (dir !== 'right' && hand === 'R') ? -1 : 1
+    const a = candidate(prefer), b = candidate(-prefer)
+    const left = Math.max(pad, Math.min(w-width-pad, a.cost <= b.cost+u ? a.left : b.left))
+    const position = 'translate3d('+Math.round(left + (label.length>2 ? 1.2*u : 0))+'px,'+Math.round(top)+'px,0)'
+    if (pointer.style.transform !== position) pointer.style.transform = position
+  }
+
+  // Both modes use the same pair of shields. Each shield has its own clock
+  // and held state, so switching from a double to a single is unambiguous.
+  showGuard(s, block) {
+    if (!block && !this.block) return
+    const b = s.surge
+    const preview = b?.releaseAge < 0
+    const both = block === 'BOTH' || block === 'FRONT'
+    const either = block === 'EITHER'
+    const beat = b ? (preview ? 'preview' : b.index) : s.move
+    const remaining = b ? 1 - b.beatProgress : 1 - s.threat
+    const update = (id, key, other, single) => {
+      const shield = this.el[id]
+      const show = single || both || either
+      if (shield.hidden !== !show) shield.hidden = !show
+      if (!show) return
+      const down = s.keys?.includes(key)
+      const wrong = b && single && s.keys?.includes(other)
+      const ready = !wrong && down && (preview || both || (b ? b.ready : s.guardingNow))
+      const label = wrong ? '松开 ' + other : ready ? '保持' : both ? '一起按' :
+        either ? '任选一键' : preview ? '准备' : b ? '只按此键' : '按住'
+      set(this.el[id + 'label'], label)
+      shield.classList.toggle('ready', !!ready)
+      fill(this.el[id + 'time'], remaining)
+      if (beat !== this.guardBeat || block !== this.block) punchIn(shield, 1.2)
+    }
+    update('left', 'Q', 'E', block === 'LEFT')
+    update('right', 'E', 'Q', block === 'RIGHT')
+    this.guardBeat = beat
+    this.block = block
+  }
+
   prompt(s, dt) {
     const info = s.punchPrompt || fightPrompt(s)
     const [, action, tone] = info
@@ -401,36 +497,38 @@ export class Hud {
       punchIn(e.badge, 1.23)
       punchIn(e.sidebadge, 1.23)
     }
-    const surgeCue = s.surge?.prompt
-    const active = !s.resuming && !s.demo && !s.practiceWait && s.phase === 'FIGHT' && !s.stun && !s.stiff
-    const classic = active && !s.readRing && !s.surge && s.qte > 0 && !(s.teaching && s.lesson >= 3)
+    const surgeCue = s.surge?.kind === 'ORBIT' ? orbitCue(s.surge) : s.surge?.prompt
+    const active = !s.resuming && !s.demo && !s.practiceWait && s.phase === 'FIGHT'
+    const classic = active && !s.readRing && !s.surge && !s.stun && !s.stiff && s.qte > 0 && !(s.teaching && s.lesson >= 3)
     const block = classic ? s.guard : active && surgeCue?.startsWith('BLOCK_') ? surgeCue.slice(6) : null
-    const both = block === 'BOTH' || block === 'FRONT' || block === 'EITHER'
-    e.left.hidden = !both && block !== 'LEFT'
-    e.right.hidden = !both && block !== 'RIGHT'
-    const match = classic ? s.guardingNow : s.surge?.ready
-    e.left.classList.toggle('ready', !!match && s.keys?.includes('Q'))
-    e.right.classList.toggle('ready', !!match && s.keys?.includes('E'))
+    this.showGuard(s, block)
     e.evade.hidden = !(active && surgeCue && s.surge.kind === 'RIFT')
     if (!e.evade.hidden) {
       if (e.evade.dataset.dir !== surgeCue) e.evade.dataset.dir = surgeCue
       set(e.evade, surgeCue === 'LEFT' ? '← A' : surgeCue === 'RIGHT' ? 'D →' : 'S ↓')
-      e.evade.classList.toggle('ready', !!match)
+      e.evade.classList.toggle('ready', !!s.surge.ready)
     }
     const perfect = s.qte && !(s.stiff > 0 || s.stun > 0 || s.surge) ? meter(s.perfectWindow / s.window) : 0
     const key = tone + String(action).replace(/[\d.]+/g, '')
     const counted = s.followHits > this.last.followHits || s.barrageHits > this.last.barrageHits
     e.tip.classList.toggle('nq-timed', s.qte > 0 || !!s.surge?.prompt)
     showPrompt(e, 'tip', '', info, perfect, key !== this.promptKey, counted)
-    const hide = !s.sight?.nodes.CHEST || s.resuming || s.demo || !!s.practiceWait ||
+    const result = active && (s.surge?.depleted || s.surge?.settling)
+    if (e.tip.hidden !== !!result) e.tip.hidden = !!result
+    e.call.classList.toggle('nq-result', !!result)
+    const hide = !e.left.hidden || !e.right.hidden || (!result && !s.sight?.nodes.CHEST) || s.resuming || s.demo || !!s.practiceWait ||
       (s.phase !== 'FIGHT' && s.phase !== 'BARRAGE' && s.phase !== 'FINISH')
     if (e.call.hidden !== !!hide) e.call.hidden = !!hide
     if (!e.call.hidden) {
       showPrompt(e, 'call', 'side', info, perfect, key !== this.promptKey, counted)
-      this.placeCall(s, dt)
+      if (result) {
+        this.call = null
+        e.call.style.transform = 'translate(-50%, -50%)'
+      } else this.placeCall(s, dt)
     } else {
       this.call = null
     }
+    this.placePointer(s, hide || block || !e.evade.hidden ? null : info[4])
     this.promptKey = key
   }
 

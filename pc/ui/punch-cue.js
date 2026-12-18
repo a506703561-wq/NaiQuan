@@ -9,12 +9,19 @@ export function punchCue(s,caption,move,{left,strict=false,target,goal,remaining
   const required=left===false?'R':'L'
   const hand=strict?required:pressed||required
   const hold=hand==='L'?l:r
-  const key=word[hand]
   const upper=move==='UPPER'
   const limit = move==='CHARGE' ? .30 : 0
   const swipe=upper?'up':move==='HOOK'?(hand==='L'?'right':'left'):''
+  const either=!strict && !pressed && !swipe
+  const key=either?'左/右键':word[hand]
   const guide=upper?'上划':hand==='L'?'右划':'左划'
   const title=swipe?key[0]+(upper?'上勾拳':'勾拳'):kinds[move] || '直拳'
+  // A free straight may land anywhere on the opponent. Show one open
+  // body part until the crosshair acquires a valid one. A required ring
+  // always takes priority, even while the pointer is over a different part.
+  const straight=move==='JAB'||move==='CROSS'
+  const suggested=straight && needAim && !target
+    ? s.comboAim || (s.guardPart==='CHEST' ? 'BELLY' : 'CHEST') : null
   const aim=target ? partName[target] : '瞄准奶蛙'
   const valid=!needAim || s.aim==null || (target ? s.aim===target : !!s.aim)
   const detail=goal || (target?'瞄准'+aim:title)
@@ -44,7 +51,8 @@ export function punchCue(s,caption,move,{left,strict=false,target,goal,remaining
     stage='release';action='松开'+key+'！'
     sub=goal||title
   }
-  return [caption,action,stage==='release'?'gold':tone,remaining,{hand,key,stage,sub,fill,limit,move,swipe}]
+  return [caption,action,stage==='release'?'gold':tone,remaining,
+    {hand,key,stage,sub,fill,limit,move,swipe,either,suggested,target:swipe?null:target}]
 }
 
 export function displayPunch(card,el,move,action,cue){
@@ -60,7 +68,8 @@ export function displayPunch(card,el,move,action,cue){
     return
   }
   const {hand,key,stage,sub,fill,limit}=cue
-  if(card.dataset.mouse!==hand)card.dataset.mouse=hand
+  const mouse=cue.either?'either':hand
+  if(card.dataset.mouse!==mouse)card.dataset.mouse=mouse
   if(card.dataset.strike!==stage)card.dataset.strike=stage
   if(card.dataset.swipe!==cue.swipe)card.dataset.swipe=cue.swipe
   if(el.textContent!==sub)el.textContent=sub
@@ -72,7 +81,11 @@ export function displayPunch(card,el,move,action,cue){
     if(at===-1)move.textContent=action
     else{
       const token=document.createElement('em')
-      token.textContent=key
+      if(cue.either){
+        const left=document.createElement('span'), right=document.createElement('span')
+        left.textContent='左';right.textContent='右'
+        token.append(left,'/',right,'键')
+      } else token.textContent=key
       move.replaceChildren(action.slice(0,at),token,action.slice(at+key.length))
     }
   }

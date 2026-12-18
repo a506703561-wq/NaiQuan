@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { BoxingArm } from './boxing-arm.js';
 import { surgeAim } from './surge.js';
 import { KnockoutFx, followShot } from './knockout.js';
 
 const V = THREE.Vector3;
-const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
+const { clamp, damp, smoothstep } = THREE.MathUtils;
 const loader = new GLTFLoader();
 const load = name => loader.loadAsync('../assets/arena/' + name + '.glb').then(gltf => gltf.scene);
 const gloves = ['pearl', 'dawn', 'red', 'aqua', 'violet', 'gold', 'coin', 'jade'];
@@ -204,10 +205,8 @@ class Sparks {
     }
 }
 
-const up = new V(0, 1, 0);
-
 // All glove animation is camera-local. The world-space hit point gets sampled once
-// on release so a retreat, hit reaction or dodge never drags the fist off course.
+// on input so a retreat, hit reaction or dodge never drags the fist off course.
 class Hand {
     constructor(side, holder, map) {
         this.side = side;
@@ -215,9 +214,7 @@ class Hand {
         this.fist = new THREE.Group();
         this.root.add(this.fist);
         holder.add(this.root);
-        this.sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.063, .077, 1, 24),
-            new THREE.MeshStandardMaterial({ color: 0x172039, roughness: .62 }));
-        this.root.add(this.sleeve);
+        this.arm = new BoxingArm(side, this.root, this.fist);
         this.heat = glow(this.root, map, 0xffac22);
         this.chargeArc = new THREE.Mesh(new THREE.TorusGeometry(.082, .004, 6, 48),
             new THREE.MeshBasicMaterial({ color: 0xffca44 }));
@@ -225,14 +222,15 @@ class Hand {
         this.fist.add(this.chargeArc);
         this.color = '';
         this.aim = new V();
-        this.wrist = new V();
-        this.anchor = new V();
+        this.wrist = this.arm.wrist;
+        this.elbow = this.arm.elbow;
+        this.anchor = this.arm.shoulder;
         this.delta = new V();
         this.reset();
     }
 
     reset() {
-        this.guard = this.pull = this.block = 0;
+        this.age = this.reach = this.guard = this.pull = this.block = 0;
         this.strike = null;
         this.root.visible = false;
     }
@@ -240,7 +238,7 @@ class Hand {
     async finish(color) {
         this.color = color;
         try {
-            const model = await load('glove' + color + this.side);
+            const model = await load('glove' + color + (-this.side));
             if (this.color !== color) return discard(model);
             if (this.model) discard(this.model);
             this.model = model;
@@ -273,49 +271,34 @@ class Hand {
             const mark = s.targets?.[p.part];
             if (mark) {
                 this.aim.copy(mark).applyMatrix4(camera.matrixWorldInverse);
-                // The contact is on the front of the knuckles, not the wrist.
-                if (this.aim.z < -.1) {
-                    // A distant target still projects to the cursor, even at maximum reach.
-                    this.aim.multiplyScalar(clamp(this.aim.z + .14, -2.3, -.72) / this.aim.z);
-                }
-                this.aim.y -= .036;
+                if (this.aim.z >= -.1) this.aim.set(side * .28, -.015, -1.27);
             } else {
                 this.aim.set(side * .28, -.015, -1.27);
             }
         }
         const pose = this.strike;
         const hook = pose?.type === 'HOOK', upper = pose?.type === 'UPPER';
-        const duration = (hook || upper ? .26 : .19) + (pose?.heavy ? .042 : 0);
-        const u = pose ? Math.min(1, (this.age += dt) / duration) : 1;
-        const reach = smoothstep(u, 0, .35) * (1 - smoothstep(u, .39, 1));
-        const arc = Math.sin(Math.PI * reach) * (u < .39 ? 1 : .31);
+        const land = hook || upper ? .094 : .069;
+        const recover = land + (pose?.heavy ? .043 : .032);
+        const duration = recover + (hook || upper ? .162 : .126);
+        // A slow frame must still show contact once before the hand withdraws.
+        if (pose) this.age = this.age < land ? Math.min(recover, this.age + dt) : this.age + dt;
+        const u = pose ? Math.min(1, this.age / duration) : 1;
+        const reach = this.reach = pose ? smoothstep(this.age, 0, land) *
+            (1 - smoothstep(this.age, recover, duration)) : 0;
+        const arc = Math.sin(Math.PI * reach) * (this.age < recover ? 1 : .32);
         const g = this.guard, pull = this.pull, recoil = this.block;
         const wave = Math.sin(t * 3.8 + side * .7);
         const taunt = taunting ? Math.sin(t * 15 + side) : 0;
         const width = clamp(camera.aspect, 1.1, 2.05) * .174;
-        const x = side * (lerp(width, .172, g) + .034 * pull + .007 * wave + .04 * taunt);
-        const y = -.192 + .146 * g + .011 * wave - .012 * pull + .05 * taunt;
-        const z = -.64 + .088 * g + .045 * pull + .036 * recoil;
-        fist.position.set(x, y, z).lerp(this.aim, reach);
-        if (hook) fist.position.x += side * .27 * arc;
-        if (upper) fist.position.y -= .22 * arc;
-        const pitch = lerp(.88 + .32 * g - .16 * pull, upper ? 1.28 : .21, reach);
-        const yaw = side * lerp(.28 + .04 * wave, hook ? 1.35 : .16, reach);
-        fist.rotation.set(pitch, yaw, side * (.13 + .19 * g - .24 * reach), 'YXZ');
-        fist.scale.setScalar(1 + reach * .27);
-        this.wrist.set(0, -.014, .092).multiplyScalar(fist.scale.x).applyQuaternion(fist.quaternion).add(fist.position);
-        this.anchor.set(side * (width + .096), -.398, -.244);
-        this.delta.subVectors(this.wrist, this.anchor);
-        this.sleeve.position.copy(this.anchor).lerp(this.wrist, .5);
-        this.sleeve.scale.y = this.delta.length();
-        this.sleeve.quaternion.setFromUnitVectors(up, this.delta.normalize());
+        this.arm.pose(this.aim, reach, arc, hook, upper, width, g, pull, recoil, wave, taunt);
         if (recoil === 1) {
             sparks.burst(this.delta.copy(fist.position).applyMatrix4(camera.matrixWorld),
                 s.playerBlockPerfect ? 0xffda4a : 0x68eaff, .49);
         }
         const charged = hold >= .3 || (pose?.heavy && u < .45);
         this.chargeArc.visible = charged || g > .45 || pull > .05;
-        this.chargeArc.material.color.setHex(g > .45 ? 0x53eaff : charged ? 0xffde49 : 0xff944f);
+        this.chargeArc.material.color.setHex(g > .45 ? (left ? 0x47baff : 0xff5149) : charged ? 0xffde49 : 0xff944f);
         this.chargeArc.geometry.setDrawRange(0, (g > .45 || charged ? 48 : Math.ceil(pull * 48)) * 36);
         this.heat.visible = this.chargeArc.visible || recoil > 0;
         this.heat.position.copy(fist.position);

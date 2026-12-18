@@ -83,15 +83,14 @@
 .mt-gestures:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side,#041020aa,#02102177 65%,transparent 100%);z-index:-1}
 .mt-charge{font-size:1.04em;font-weight:900;transform:skew(-6deg);display:inline-block;color:#ffdb6e}
 .mt-gesture-map{margin:1.1vh 0 1.86vh;display:flex;height:22.25vh}
-.mt-gesture{width:50%;position:relative;--mt-mouseX:29%;--mt-mouseColor:#ff7967;color:var(--mt-mouseColor)}
-.mt-gesture.mt-R{--mt-mouseX:71%;--mt-mouseColor:#5edbff}
+.mt-gesture{width:50%;position:relative;--mt-mouseX:29%;color:var(--input-left)}
+.mt-gesture.mt-R{--mt-mouseX:71%;color:var(--input-right)}
 .mt-mouse,.mt-side-key,.mt-arc,.mt-hook,.mt-upper{display:block;position:absolute;white-space:nowrap}
 .mt-mouse,.mt-side-key,.mt-upper{left:var(--mt-mouseX);transform:translateX(-50%)}
 .mt-upper{top:0;font-size:1em}
 .mt-side-key{bottom:0;font-size:1em}
-.mt-mouse{width:min(10.4vh,6.6vw);aspect-ratio:1;top:63%;transform:translate(-50%,-50%);background:url('art/punch-mouse.png') 0% 50% / 200% 100%;filter:drop-shadow(0 .17em .08em #0006)}
-.mt-R .mt-mouse{background-position:100% 50%}
-.mt-hook{top:42%;left:73%;transform:translateX(-50%);color:#fff7d9;font-size:.94em}
+.mt-mouse{width:min(10.4vh,6.6vw);aspect-ratio:1;top:63%;transform:translate(-50%,-50%) scaleX(-1);filter:drop-shadow(0 .17em .08em #0006)}
+.mt-hook{top:42%;left:73%;transform:translateX(-50%);font-size:.94em}
 .mt-R .mt-hook{left:27%}
 .mt-arc{height:.34em;background:repeating-linear-gradient(90deg,currentColor 0 .44em,transparent .44em .63em);animation:mt-drag .83s linear infinite;filter:drop-shadow(0 .09em .08em #030b14)}
 .mt-arc:after{content:"";position:absolute;right:0;top:50%;width:.75em;height:.96em;transform:translate(35%,-50%);clip-path:polygon(0 0,100% 50%,0 100%,23% 50%);background:currentColor}

@@ -196,7 +196,7 @@ export class Menu {
       if(id==='fullscreen')el(b,'kbd','','F11')
       if(entry.desc)b.title=entry.desc
     }
-    el(bar,'span','edition',(s.testProfile?'全解锁测试版':'PC')+'  1.8.5')
+    el(bar,'span','edition',(s.testProfile?'全解锁测试版':'PC')+'  '+(s.pcVersion||''))
     if(s.warning)el(root,'div','warning',s.warning)
     else if(this.wasHome && !this.checked && s.checkedIn){
       const toast=el(root,'div','earned')
@@ -228,7 +228,7 @@ export class Menu {
     const shortcuts=el(body,'div','shortcuts')
     for(const [keys,hint] of [['A S D','左 / 下 / 右闪'],['Q E','左 / 右防'],['','直拳瞄准点按 · 勾拳免瞄准']]){
       const group=el(shortcuts,'span')
-      if(keys)for(const k of keys.split(' '))el(group,'kbd','',k)
+      if(keys)for(const k of keys.split(' '))el(group,'kbd','key'+k,k)
       else glyph(group,'mouse')
       el(group,'span','',hint)
     }

@@ -1,30 +1,51 @@
 /* Keep the illustrated mouse upright, the illuminated button always facing
    the matching hand, even when the prompt flips sides to clear a target. */
-.nq-hud .nq-prompt[data-mouse] {
-  --mouse-color:#ff5244;
-  --mouse-sprite:0%;
+.nq-hud [data-mouse],.nq-hud .nq-mousepad {
+  --mouse-color:#38caff;
+  --mouse-sprite:100%;
+  --trail:hue-rotate(158deg) saturate(1.8);
   --cue-ink:#121525;
   --nq-power:0;
 }
-.nq-hud .nq-prompt[data-mouse="R"] {
-  --mouse-color:#16beff;
-  --mouse-sprite:100%;
+.nq-hud [data-mouse="R"],.nq-hud .nq-swipe-keys span:nth-child(2) {
+  --mouse-color:#ff5948;
+  --mouse-sprite:0%;
+  --trail:hue-rotate(-47deg) saturate(2.6);
 }
-.nq-hud .nq-prompt[data-mouse] .nq-badge {
+.nq-hud .nq-pointer {
+  position:absolute;left:0;top:0;z-index:12;pointer-events:none;
+  width:3.6em;height:3.6em;will-change:transform;
+  filter:drop-shadow(0 .1em .08em #040412) drop-shadow(0 .15em .18em #0a0b1f77);
+}
+.nq-hud .nq-pointer i,.nq-hud .nq-pointer i::before {
+  display:block;width:100%;height:100%;
+}
+/* Mirror only the two-button artwork. The direction and text stay upright. */
+.nq-hud .nq-pointer i::before {
+  content:'';scale:-1 1;
   background:url('art/punch-mouse.png') no-repeat var(--mouse-sprite) 50% / 200% 100%;
-  width:5.25em;
-  left:.55em;top:calc(50% - 2.625em);
-  right:auto;transform:none;
-  filter:drop-shadow(0 .12em .16em #080c23a8);
 }
-.nq-hud .nq-call[data-mouse] .nq-badge {
-  width:4.65em;top:calc(50% - 2.325em);left:-.74em;
+.nq-hud [data-mouse="either"] {--mouse-color:#fff9e6}
+.nq-hud [data-mouse="either"] em span:first-child {color:#38caff}
+.nq-hud [data-mouse="either"] em span:last-child {color:#ff5948}
+.nq-hud .nq-pointer[data-mouse="either"] i::before {clip-path:inset(0 0 0 50%)}
+.nq-hud .nq-pointer[data-mouse="either"] i::after {
+  content:'';position:absolute;inset:0;scale:-1 1;clip-path:inset(0 50% 0 0);
+  background:url('art/punch-mouse.png') no-repeat 0 50% / 200% 100%;
 }
+.nq-hud .nq-pointer b:not(:empty) {
+  display:block;position:absolute;top:91%;left:50%;translate:-50%;min-width:100%;width:max-content;
+  padding:0 .25em;text-align:center;
+  transform:skewX(-8deg);background:#101524;color:var(--ivory);font-size:1.04em;
+  border-bottom:.15em solid var(--mouse-color);
+}
+.nq-hud .nq-pointer[data-strike="release"] b:not(:empty) {background:var(--sun);color:var(--ink)}
+.nq-hud .nq-prompt[data-mouse] .nq-badge {display:none}
 .nq-hud .nq-prompt[data-mouse] .nq-ink {
-  padding:1.08em 3em 1.18em 5.9em;
+  padding:1.08em 3em 1.18em;
 }
 .nq-hud .nq-call[data-mouse] .nq-ink {
-  padding:1.17em 1.23em 1.2em 3.72em;
+  padding:1.17em 1.23em 1.2em;
 }
 .nq-hud .nq-prompt[data-mouse] strong {
   white-space:nowrap;
@@ -57,45 +78,42 @@
 }
 .nq-hud .nq-tip[data-strike="release"] { color:var(--ink);text-shadow:none;--team:var(--ink); }
 .nq-hud .nq-prompt[data-strike="release"] .nq-punch-sub:after {background:var(--ivory);box-shadow:0 0 .5em #ff9b00}
-.nq-hud .nq-prompt:is([data-strike="hold"],[data-strike="tap"]) .nq-badge {animation:nq-cue-pulse .78s ease-in-out infinite}
-.nq-hud .nq-prompt[data-strike="charging"] .nq-badge {scale:.91}
-.nq-hud .nq-prompt[data-strike="release"] .nq-badge {animation:nq-cue-go .35s ease-out both}
+.nq-hud .nq-pointer:is([data-strike="hold"],[data-strike="tap"]) i {animation:nq-cue-pulse .78s ease-in-out infinite}
+.nq-hud .nq-pointer:is([data-strike="charging"],[data-strike="draw"]) i {scale:.91}
+.nq-hud .nq-pointer[data-strike="release"] i {animation:nq-cue-go .35s ease-out both}
 @keyframes nq-cue-pulse {50%{translate:0 .12em;scale:.93}}
 @keyframes nq-cue-go {0%{scale:.91}40%{scale:1.16}100%{scale:1}}
 
 /* Use one painted trail for all directions. Keep the mouse itself upright. */
-.nq-hud .nq-prompt[data-swipe]:not([data-swipe=""]) .nq-badge {
-  width:3.8em;top:calc(50% - 2.63em);left:1.22em;
-}
-.nq-hud .nq-call[data-swipe]:not([data-swipe=""]) .nq-badge {
-  width:3.48em;left:-.1em;
-}
-.nq-hud .nq-prompt:is([data-swipe="right"],[data-swipe="left"],[data-swipe="up"]) .nq-badge::after,
+.nq-hud .nq-pointer:is([data-swipe="right"],[data-swipe="left"],[data-swipe="up"])::after,
 .nq-hud .nq-swipe-keys u {
   content:"";background:url("art/punch-trail.png") center/100% 100% no-repeat;
-  display:block;width:4.5em;height:1.85em;
+  filter:var(--trail);
+  display:block;width:3.7em;height:1.75em;
 }
-.nq-hud .nq-prompt[data-swipe] .nq-badge::after {
-  position:absolute;top:94%;left:calc(50% - 2.25em);
+.nq-hud .nq-pointer::after {
+  position:absolute;top:.925em;left:3.15em;
   animation:nq-travel .82s ease-in-out infinite;
 }
-.nq-hud .nq-prompt[data-swipe="left"] .nq-badge::after,
+.nq-hud .nq-pointer[data-swipe="left"] {translate:3.25em}
+.nq-hud .nq-pointer[data-swipe="left"]::after {left:-3.25em;rotate:180deg}
 .nq-hud .nq-swipe-keys span:nth-child(2) u {rotate:180deg}
-.nq-hud .nq-prompt[data-swipe="up"] .nq-badge {translate:-.66em .85em;animation:none}
-.nq-hud .nq-prompt[data-swipe="up"] .nq-badge::after {
-  rotate:-90deg;top:calc(50% - .92em);left:calc(100% - 1.68em)
+.nq-hud .nq-pointer[data-swipe="up"] {translate:0 3.25em}
+.nq-hud .nq-pointer[data-swipe="up"]::after {
+  rotate:-90deg;top:-2.275em;left:-.05em;
 }
-.nq-hud .nq-prompt[data-strike="release"] .nq-badge::after{animation:none}
 @keyframes nq-travel {0%,100%{transform:translateX(-.24em)}60%{transform:translateX(.3em)}}
 .nq-hud .nq-mousepad {width:23.5%;padding-inline:1.15em;font-size:.88em}
 .nq-hud .nq-swipe-keys,.nq-hud .nq-swipe-keys span{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
 .nq-hud .nq-swipe-keys {margin:.2em 0;font-weight:900;color:#ffda50}
+.nq-hud .nq-mousepad [data-icon="mouse"] {scale:-1 1}
+.nq-hud .nq-mouse kbd[data-key="L"] {background:#38caff}
+.nq-hud .nq-mouse kbd[data-key="R"] {background:#ff6354}
 .nq-hud .nq-swipe-keys i {
-  width:1.85em;aspect-ratio:1;display:inline-block;
-  background:url('art/punch-mouse.png') 0 50%/200% 100% no-repeat;
+  width:1.85em;aspect-ratio:1;display:inline-block;scale:-1 1;
+  background:url('art/punch-mouse.png') var(--mouse-sprite) 50%/200% 100% no-repeat;
 }
-.nq-hud .nq-swipe-keys span:nth-child(2) i,.nq-hud .nq-swipe-keys i+i {background-position:100% 50%}
-.nq-hud .nq-swipe-keys i+i {margin-left:-.42em}
+.nq-hud .nq-swipe-keys i+i {margin-left:-.42em;background-position:0 50%}
 .nq-hud .nq-swipe-keys u {width:2.1em;height:1em;margin-right:.2em}
-.nq-hud .nq-swipe-keys span:last-child u {rotate:-90deg;margin:0 -.37em}
+.nq-hud .nq-swipe-keys span:last-child u {rotate:-90deg;margin:0 -.37em;filter:none}
 @media(max-aspect-ratio:3/2){.nq-hud .nq-mousepad{font-size:.76em}}

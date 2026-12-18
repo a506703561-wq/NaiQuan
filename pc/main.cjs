@@ -5,6 +5,7 @@ const path = require('node:path')
 const {pathToFileURL} = require('node:url')
 const readline = require('node:readline')
 const {spawn} = require('node:child_process')
+const pcVersion = require('./package.json').version
 const testing = process.argv.includes('--verify-pc')
 const seed = path.join(__dirname,'build','seed','profile.properties')
 const testProfile = (app.isPackaged || process.argv.includes('--seeded')) && fs.existsSync(seed)
@@ -49,7 +50,7 @@ function start() {
   readline.createInterface({input:game.stdout}).on('line',line=>{
     const p=pending.shift()
     if(!p) return
-    try {p.resolve({...JSON.parse(line),testProfile})} catch(err){p.reject(err);fatal(err)}
+    try {p.resolve({...JSON.parse(line),testProfile,pcVersion})} catch(err){p.reject(err);fatal(err)}
   })
   const localPage=pathToFileURL(path.join(__dirname,'ui','index.html')).href+(testing?'?check':'')
   let cameraOpen=false

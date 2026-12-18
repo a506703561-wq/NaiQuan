@@ -223,21 +223,80 @@
   transition:scale .12s, background-color .12s;
 }
 .nq-hud .nq-shield {
-  width:2.28em;
-  height:2.28em;
-  color:var(--ink);
-  text-shadow:0 .06em 0 var(--ivory),0 0 .08em var(--ivory);
-  -webkit-text-stroke:.025em var(--ivory);
-  padding-bottom:.16em;
+  /* The same locations for ordinary guards and every beat of the boss
+     sequence. Leave the middle clear for the incoming blow and reticle. */
+  font-size:1em;
+  top:45%;
+  width:8em;
+  height:9.4em;
+  color:var(--ivory);
+  text-shadow:0 .1em .08em #031125;
+  translate:-50% -50%;
+  transform:none;
   isolation:isolate;
+  animation:none;
+  filter:drop-shadow(0 .22em .1em #060916c9) drop-shadow(0 0 .56em var(--rim));
 }
+.nq-hud .nq-l { left:calc(50% - 9em); --rim:#38caff; --tint:175deg; }
+.nq-hud .nq-r { left:calc(50% + 9em); --rim:#ff5948; --tint:-51deg; }
 .nq-hud .nq-shield::before {
   content:'';
   inset:0;
   width:100%;
   z-index:-1;
-  filter:grayscale(.87) sepia(.85) saturate(1.9) drop-shadow(0 .08em .1em #241500a6);
+  filter:grayscale(1) sepia(1) hue-rotate(var(--tint)) saturate(6);
 }
+.nq-hud .nq-shield strong {
+  position:absolute;
+  top:.36em;
+  font:900 3.4em/1.06 "Segoe UI",sans-serif;
+  width:1.13em;
+  text-align:center;
+  border-radius:.22em;
+  color:#071228;
+  background:var(--rim);
+  border:.065em solid #071228;
+  box-shadow:inset 0 -.08em #00102355,inset 0 .05em #ffffff88,0 .07em #071228;
+  text-shadow:none;
+  transition:transform .08s;
+}
+.nq-hud .nq-shield b {
+  position:absolute;
+  bottom:.34em;
+  font-size:1.48em;
+  text-align:center;
+  line-height:1.85;
+  white-space:nowrap;
+}
+.nq-hud .nq-shield::after {
+  content:'';
+  position:absolute;
+  inset:5.6em -.8em -.6em;
+  background:url("art/brushes.png") no-repeat 50% 36.5% / 100% 565%;
+  z-index:-1;
+}
+.nq-hud .nq-shield span {
+  position:absolute;
+  bottom:.2em;
+  width:73%;
+  height:.36em;
+  transform:skewX(-16deg);
+  background:#ffffff42;
+}
+.nq-hud .nq-shield span i {
+  display:block;
+  height:100%;
+  transform-origin:left;
+  background:var(--rim);
+}
+.nq-hud .nq-shield.ready strong {
+  transform:translateY(.07em);
+  box-shadow:0 0 .15em var(--ivory);
+  color:var(--ivory);
+  background:#0a192b;
+  border-color:var(--rim);
+}
+.nq-hud .nq-shield.ready b { color:var(--mint); }
 .nq-hud .nq-evade {
   left:50%;
   top:67%;
@@ -246,10 +305,9 @@
   background:url("art/brushes.png") no-repeat 50% 7.55% / 100% 565%;
   filter:drop-shadow(0 .06em .15em #120c16af);
 }
-.nq-hud .nq-evade[data-dir="LEFT"], .nq-hud .nq-l { left:31%; }
-.nq-hud .nq-evade[data-dir="RIGHT"], .nq-hud .nq-r { left:69%; }
-.nq-hud .nq-shield.ready, .nq-hud .nq-evade.ready { --rim:var(--mint); scale:1.08; }
-.nq-hud .nq-shield.ready::before { filter:drop-shadow(0 0 .21em #40ffdb); }
+.nq-hud .nq-evade[data-dir="LEFT"] { left:31%; }
+.nq-hud .nq-evade[data-dir="RIGHT"] { left:69%; }
+.nq-hud .nq-evade.ready { --rim:var(--mint); scale:1.08; }
 .nq-hud .nq-evade.ready { background-position:50% 94.9%; }
 .nq-hud .nq-prompt {
   --team:var(--mint);
@@ -319,6 +377,19 @@
 }
 .nq-hud .nq-call[data-side="right"]::before { left:-1.7em; }
 .nq-hud .nq-call[data-side="left"]::before { right:-1.7em; scale:-1 1; }
+.nq-hud .nq-call.nq-result {
+  top:49%;
+  left:50%;
+  width:22em;
+  --brush:36.5%;
+  --letter:var(--ivory);
+  text-shadow:0 .1em .12em #000;
+}
+.nq-hud .nq-result::before { display:none; }
+.nq-hud .nq-result .nq-ink { padding:1.4em 1em; }
+.nq-hud .nq-result .nq-ink .nq-badge { width:5em; top:-1.2em; left:-1.6em; transform:rotate(-8deg); }
+.nq-hud .nq-result b { font-size:1.32em; }
+.nq-hud .nq-result strong { font-size:2.52em; line-height:1.38; color:var(--team); }
 .nq-hud .nq-track { height:.45em; margin-top:.59em; transform:skewX(-12deg); }
 .nq-hud .nq-track i { box-shadow:inset 0 .11em #fff4; }
 .nq-hud .nq-call .nq-track { background:#0b152d6b; }
@@ -375,7 +446,9 @@
   text-shadow:none;
   transition:transform .1s ease-out,background-color .1s;
 }
-.nq-hud kbd.held { background:var(--mint); transform:translateY(.09em); box-shadow:none; }
+.nq-hud .nq-keys :is([data-key="A"],[data-key="Q"]) { background:#38caff; box-shadow:0 .12em #1382b9; }
+.nq-hud .nq-keys :is([data-key="D"],[data-key="E"]) { background:#ff6354; box-shadow:0 .12em #bd372f; }
+.nq-hud .nq-keys kbd.held, .nq-hud kbd.held { background:var(--mint); transform:translateY(.09em); box-shadow:none; }
 .nq-hud .nq-kanji {
   position:absolute;
   writing-mode:vertical-rl;

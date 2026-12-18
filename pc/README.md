@@ -1,6 +1,6 @@
-# 奶拳 · Windows 键鼠版 1.8.7
+# 奶拳 · Windows 键鼠版 1.8.8
 
-**[下载 Windows x64 免安装包](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.7/NaiQuan-PC-1.8.7-win-x64.zip)**
+**[下载 Windows x64 免安装包](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.8/NaiQuan-PC-1.8.8-win-x64.zip)**
 
 完整解压 ZIP，双击 `奶拳.exe`。游戏自带运行环境，可离线游玩。建议 Windows 10/11 64 位，显卡需支持 WebGL 2。请保留程序旁的 `resources` 和其他文件。
 
@@ -8,7 +8,7 @@
 
 主页右侧可直接签到、用蛙魂升级和购买拳套。先预览，再确认消费。下方“我的拳套”可换装。外观适用于各模式，能力和天赋从下一局远征开始生效。
 
-![奶蛙身旁和下方同步提示操作，对手后撤时用直拳追上](fight.png)
+![瞄准提示部位，点按出直拳](fight.png)
 
 ## 第一场
 
@@ -27,11 +27,13 @@
 | 拳域、挑衅 | 能量满时按空格，按住 T 挑衅 |
 | 菜单、暂停、全屏 | 鼠标点击或方向键和 Enter。Esc 返回或暂停，F11 全屏 |
 
-**勾拳和上勾拳无需瞄准、无需长按。** 红色鼠标图标按左键，蓝色按右键。沿金色箭头划一下，立即出拳。松开再按才会打下一拳。原地长按可蓄力，蓄满再划也能打蓄力勾拳。
+**勾拳和上勾拳无需瞄准、无需长按。** 鼠标旁的提示跟着准星移动。蓝色按左键，红色按右键，顺着箭头划一下就出拳。松开再按才会打下一拳。原地长按可蓄力，蓄满再划也能打蓄力勾拳。
 
-黄圈仍需闪避，遇到对手后撤时用直拳追上，跟拳按提示换手。
+看到部位名，瞄准对应位置点按出直拳。黄圈仍需闪避，遇到对手后撤时用直拳追上。看到蓝盾按住 Q，红盾按住 E，双盾同时按住 Q 和 E。
 
 ![右键向左划，右勾拳自动瞄准](docs/hook.png)
+
+![双盾出现时同时按住 Q 和 E](docs/block.png)
 
 按 Esc 暂停，可查看当前动作和挑战进度。按 Esc 继续。
 
@@ -67,7 +69,9 @@ npm ci
 $cp = 'build/tests.jar;build/kotlin-stdlib.jar'
 java -cp $cp dev.naiquan.ControlsTest
 java -cp $cp dev.naiquan.CampaignTest
-.\dist\NaiQuan-PC-1.8.7-win-x64\奶拳.exe --verify-pc
+node tests/BoxingArmTest.mjs
+node tests/FightPromptTest.mjs
+.\dist\NaiQuan-PC-1.8.8-win-x64\奶拳.exe --verify-pc
 ```
 
 [界面原画和生图提示](docs/art-prompts.md)
