@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cpp text eol=lf
+*.h text eol=lf
+*.ps1 text eol=lf
+gradlew text eol=lf
+*.sweep binary
+*.glb binary
+*.usdz binary
+*.jar binary
+*.aar binary
+*.so binary
+*.webp binary
+*.jpg binary
+*.png binary
+*.ogg binary
+*.wav binary
