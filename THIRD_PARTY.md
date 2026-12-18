@@ -30,7 +30,7 @@
 - `nq_rift_dialogue.wav`、`nq_rift_score.wav`、`nq_rift_finale.wav`
 - `nq_surge_guard.wav`、`nq_surge_wave.wav`、`nq_surge_rupture.wav`
 
-`nq_hint_*.wav` 使用 Qwen 语音合成，`master_1.wav` 至 `master_6.wav` 使用 Microsoft 离线语音。使用相关服务及声音时请遵循各自条款。
+教学、战斗及菜单提示等使用 Qwen 和 Microsoft Windows 语音合成，涉及 `nq_hint_*`、`teach_*`、`alarm_*`、`master_1` 至 `master_6`、`break_free`、`finish_it`、`hug`、`return_hit`、`announce`、`fling` 和 `aggro` 等 WAV 文件。使用相关服务及声音时请遵循各自条款。
 
 ## 软件依赖
 

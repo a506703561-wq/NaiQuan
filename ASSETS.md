@@ -1,6 +1,12 @@
 # 《奶拳》素材使用说明
 
-[下载最新版本的素材包](https://github.com/a506703561-wq/NaiQuan/releases/latest) 后，解压文件 `NaiQuan-版本号-assets.zip`，即可按工程原路径查看。素材包包含游戏使用的资源和展示图，不含 APK、开发工具及未导入游戏的制作工程。
+[下载最新版本的素材包](https://github.com/a506703561-wq/NaiQuan/releases/latest) 后，解压 `NaiQuan-1.8.2-assets.zip`，即可按工程原路径取用 **180 个 GLB 和 36 个 WAV**。其中有拳套、远征装备、商店道具、击打反馈、打击音和擂台音效。包内素材均由项目脚本生成，已逐个比对游戏文件。素材按 CC BY-NC 4.0 授权，随包提供的生成脚本按 MIT 授权。
+
+如果想修改造型或合成参数，可用 Python 3.12 运行 `python tools/original/generate.py`。生成结果位于 `tools/original/app/`，不会覆盖游戏文件。脚本会对照 [文件清单](tools/original/files.sha256) 报告匹配数量。不同平台的浮点运算可能使生成结果的字节略有差异。
+
+## 完整游戏资源
+
+下表为[源码仓库](https://github.com/a506703561-wq/NaiQuan)中的完整资源目录。独立素材包仅选取上述 216 项，不含外部歌曲、语音、原角色模型或展示图。
 
 | 路径 | 内容 |
 | --- | --- |

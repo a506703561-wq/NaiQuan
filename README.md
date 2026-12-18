@@ -12,7 +12,7 @@
 
 - **想直接玩**　打开 PICO Vibe Lab，搜索「奶拳」。
 - **想手动安装**　在 [Releases](https://github.com/a506703561-wq/NaiQuan/releases/latest) 选择以 `arm64-v8a.apk` 结尾的文件。电脑连上已开启开发者调试的头显并授权后，可在下载目录运行 `adb install -r NaiQuan-1.8.2-arm64-v8a.apk`。
-- **想看素材**　下载同页的 `assets.zip` 素材包，或直接浏览 [模型](app/src/main/assets) 和 [声音](app/src/main/res/raw)。
+- **想看素材**　下载同页的 `NaiQuan-1.8.2-assets.zip`，里面有 180 个原创模型和 36 个合成音效。完整游戏资源可直接浏览 [模型](app/src/main/assets) 和 [声音](app/src/main/res/raw)。
 
 游戏面向 PICO Space Pro 等支持对应 PICO 空间能力的头显，要求 arm64-v8a 和 Android API 35 或以上。GitHub 版在应用列表中显示为「奶拳 GitHub 版」，包名 `dev.naiquan.github`，与 Vibe Lab 版各自保存进度。首次游玩请留足挥拳和闪避空间，按设备提示开启所需权限。
 
@@ -22,7 +22,7 @@
 | --- | --- |
 | 红色靶点、黄色预警 | 用手柄或手部追踪挥拳，跟着箭头侧闪、下潜，再抓住破绽反击。 |
 | 肉鸽远征 | 选路线、拿祝福、换装备。进商店可以购物，也可以和老板过两招。 |
-| 三大首领 | 有的要把迎面飞来的紫球打回去，有的要连续闪过斩击。先看前摇，再动手。 |
+| 三大首领 | 紫球要连续格挡 10 次，斩击要跟着箭头闪避 10 次，对波则要在 12 秒内打出 40 拳。 |
 
 <p align="center"><img src="docs/images/detail-1.jpg" width="32%" alt="对手登场"> <img src="docs/images/detail-4.jpg" width="32%" alt="挥拳击中靶点"> <img src="docs/images/detail-5.jpg" width="32%" alt="奶蛙被击飞"></p>
 
@@ -47,6 +47,7 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:testDebugUnitTes
 | 出拳识别与战斗判定 | [MotionDetector.kt](app/src/main/java/dev/naiquan/MotionDetector.kt) · [Fight.kt](app/src/main/java/dev/naiquan/Fight.kt) |
 | 远征路线与首领 | [TrailMap.kt](app/src/main/java/dev/naiquan/TrailMap.kt) · [TrailRun.kt](app/src/main/java/dev/naiquan/TrailRun.kt) · [TrailBossLogic.kt](app/src/main/java/dev/naiquan/TrailBossLogic.kt) |
 | 权限和追踪能力 | [AndroidManifest.xml](app/src/main/AndroidManifest.xml) |
+| 原创素材生成 | [Python 脚本](tools/original) · [文件和校验值](tools/original/files.sha256) |
 | 单元测试 | [app/src/test](app/src/test) |
 
 ## 授权
