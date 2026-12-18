@@ -204,8 +204,8 @@ internal class FollowUp {
 
 internal fun punchLabel(p:Punch?,left:Boolean?=null):String=when(p) {
     Punch.JAB,Punch.CROSS -> "点按直拳"
-    Punch.HOOK -> when(left){true->"按住右拖 →"; false->"按住左拖 ←"; null->"左键右拖或右键左拖"}
-    Punch.UPPER -> "按住上拖 ↑"
+    Punch.HOOK -> when(left){true->"向右划 →"; false->"向左划 ←"; null->"左键右划或右键左划"}
+    Punch.UPPER -> "向上划 ↑"
     Punch.RAPID -> "快速直拳"
     Punch.CHARGE -> "亮金蓄力拳"
     else -> p?.label.orEmpty()

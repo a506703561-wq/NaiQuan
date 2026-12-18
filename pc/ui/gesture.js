@@ -1,11 +1,8 @@
-// Screen-space deltas are normalized to 1080 high. The larger axis wins.
-// Keep thresholds in step with PcControls.release and its boundary tests.
+// Deltas are normalized to 1080 high. Ignore tiny click jitter, not fast swipes.
+// Match PcControls.strike: upward wins ties, horizontal hooks travel inward.
+const travel=24
 export function dragDirection(left,x,y){
-  if(-y>=42 && -y>=Math.abs(x))return 'UPPER'
-  if((left?x:-x)>=42 && Math.abs(x)>Math.abs(y))return 'HOOK'
+  if(-y>=travel && -y>=Math.abs(x))return 'UPPER'
+  if((left?x:-x)>=travel && Math.abs(x)>Math.abs(y))return 'HOOK'
   return ''
-}
-export function motion(left,ms,x,y){
-  const drag=ms>=180 && dragDirection(left,x,y)
-  return drag || (left?'JAB':'CROSS')
 }

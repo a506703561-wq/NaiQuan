@@ -19,7 +19,7 @@ function icon(el,parent,id){
 
 function gestures(parent,el){
   const rail=el(parent,'section','mt-gestures')
-  el(rail,'b','mt-charge','免瞄准 · 按住 0.18 秒拖动')
+  el(rail,'b','mt-charge','免瞄准 · 划一下就出拳')
   const map=el(rail,'div','mt-gesture-map')
   for(const [hand,name] of [['L','左'],['R','右']]){
     const side=el(map,'div','mt-gesture mt-'+hand)
@@ -105,7 +105,7 @@ export function showTraining(menu,s,root,el,glyph){
   let n=0
   for(const source of m.items){
     const it={...source,desc:source.desc.replaceAll('摆拳','勾拳')}
-    if(!help && it.id==='drill_HEAVY')it.desc='勾拳免瞄准。左键右拖或右键左拖，满 0.18 秒松开。'
+    if(!help && it.id==='drill_HEAVY')it.desc='左键向右划、右键向左划，划一下就出拳。'
     const first=['lesson','spar','gym'].includes(it.id)
     const b=menu.button(first?quick:book,it,first?'mt-start':'mt-move')
     if(!first&&!help)el(b,'span','mt-num',String(++n).padStart(2,'0'))

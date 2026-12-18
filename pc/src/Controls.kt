@@ -2,7 +2,7 @@ package dev.naiquan
 
 import kotlin.math.abs
 
-// Hand and path come from the gesture. Use the same live release target for
+// Hand and path come from the gesture. Use the same live strike target for
 // the glove animation and combat. The fight still judges timing, guard,
 // range, charge, hand and trajectory independently.
 internal val Fight.swipeTarget: Part?
@@ -22,7 +22,7 @@ internal val Fight.swipeTarget: Part?
     }
 
 /**
- * One instance per active bout. Keys describe the current pose. Each release
+ * One instance per active bout. Keys describe the current pose. Each input event
  * describes a single stroke, including a click between two display frames.
  * No auto-repeat or selection of a "correct" glove based on the current cue.
  */
@@ -34,7 +34,7 @@ internal class PcControls {
 
     /** L:heldMs:rise:part[:dx]. Both deltas are in pixels at a 1080-high viewport.
      * Positive rise is up, positive dx is right. An empty part misses on straight punches. */
-    private fun release(f: Fight, event: String, aim: String): Strike? {
+    private fun strike(f: Fight, event: String, aim: String): Strike? {
         val fields = event.split(':', limit = 5)
         val left = when (fields[0]) {
             "L" -> true
@@ -49,8 +49,8 @@ internal class PcControls {
         // Match ui/gesture.js. An upward diagonal wins a tie. Outward drags
         // and stationary presses cannot stand in for a hook.
         val move = when {
-            held >= 180f && rise >= 42f && rise >= abs(dx) -> Punch.UPPER
-            held >= 180f && inward >= 42f && inward > abs(rise) -> Punch.HOOK
+            rise >= 24f && rise >= abs(dx) -> Punch.UPPER
+            inward >= 24f && inward > abs(rise) -> Punch.HOOK
             left -> Punch.JAB
             else -> Punch.CROSS
         }
@@ -59,6 +59,7 @@ internal class PcControls {
             Part.entries.firstOrNull { it.name == target }
         } else f.swipeTarget
         val ringHit = part != null && part == f.ring
+        // An optional pre-charge adds power without changing swipe recognition.
         val charged = held >= 300f
         return Strike(
             type = if (charged) Punch.CHARGE else move,
@@ -82,7 +83,7 @@ internal class PcControls {
             if (it.kind != TrailBoss.ECHO || it.settling || it.depleted || it.releaseAge < 0f)
                 return emptyList()
         }
-        val releases = events.mapNotNull { release(f, it, aim) }
+        val releases = events.mapNotNull { strike(f, it, aim) }
         if (releases.isEmpty()) return emptyList()
         // Two gloves landing on the same frame count as one contact. Keep the
         // actual part and trajectory for each glove when judging aimed combos.

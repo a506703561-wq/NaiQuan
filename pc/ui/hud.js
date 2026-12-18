@@ -86,7 +86,7 @@ function pursuit(s) {
   }
   const label = ticks(s.followLeft)
   if (s.follow === 'SEQUENCE') return punchCue(s,'跟拳 '+n+' · '+label,s.nextPunch,
-    {left:s.nextLeft,strict:true,straight:true,remaining:left})
+    {left:s.nextLeft,strict:true,remaining:left})
   if (s.follow === 'TARGET') return punchCue(s,'追靶 · '+label,'CHARGE',
     {target:s.ring,goal:'移动靶心',tone:'gold',remaining:left})
   return punchCue(s,'连打 '+n+' · '+label,'RAPID',
@@ -143,13 +143,13 @@ export function fightPrompt(s) {
     : ['变形中','等待变形结束','gold',s.transformProgress]
   if (s.domain) return ['破域   ' + s.domainEnergy + ' / 6', s.readRings ? '打红圈或完美闪避攒点' : '格挡、打断或完美闪避攒点', 'gold']
   if (s.overtime) return punchCue(s,'加时','JAB',{goal:'抢先打中空当',tone:'red'})
-  if (s.canDash) return punchCue(s,'追击机会','JAB',{goal:'直拳追上',straight:true})
+  if (s.canDash) return punchCue(s,'追击机会','JAB',{goal:'直拳追上'})
   if (s.drill === 'GUARD') return punchCue(s,'绕过护架','JAB',{target:'BELLY'})
   if (s.drill === 'READ') return ['红黄攻防', '松开按键，等下一拍', 'gold']
   if (s.nextPunch && (s.comboStep > 0 || s.drill === 'FREE')) {
     const strict=s.comboStep>0 && s.comboTrack===2
     return punchCue(s,s.comboAim ? parts[s.comboAim]+'命中加成' : '推荐连招',s.nextPunch,
-      {left:s.nextLeft,strict,straight:true,remaining:s.comboStep?s.comboRemaining:undefined})
+      {left:s.nextLeft,strict,remaining:s.comboStep?s.comboRemaining:undefined})
   }
   if (s.drill==='FREE' && s.practice?.startsWith('重拳练习'))
     return punchCue(s,'重拳练习','CHARGE',{goal:'重拳'})
@@ -159,7 +159,7 @@ export function fightPrompt(s) {
   if (s.weakPhaseTarget) return punchCue(s,'对手虚弱','RAPID',{target:s.weakPhaseTarget,tone:'gold'})
   if (s.rallyTip && !s.guardPart && !s.rallyTip.includes('直拳')) return ['观察对手',s.rallyTip,'mint']
   if (s.guardPart) return punchCue(s,'对手护住'+parts[s.guardPart],'JAB',{target:s.guardPart==='BELLY'?'HEAD':'BELLY'})
-  if (s.rallyTip) return punchCue(s,'对手后撤','JAB',{goal:'直拳截停',straight:true})
+  if (s.rallyTip) return punchCue(s,'对手后撤','JAB',{goal:'直拳截停'})
   if (s.armor > 0) return punchCue(s,'护甲 × '+s.armor,'CHARGE',{goal:(parts[s.armorPart]||'')+'破甲',target:s.armorPart,tone:'gold'})
   if (s.boss && s.echoRead) return punchCue(s,'拳路被识破','JAB',{goal:'换手反击',left:!s.punchLeft,tone:'red'})
   if (s.weak) return punchCue(s,'弱点 · '+parts[s.weak],'CHARGE',{goal:'重击菱形',target:s.weak,tone:'gold'})
@@ -211,7 +211,7 @@ const plate = vitals('you', '耐力', '能量') + vitals('foe', '破韧', '怒�
   '<div class="nq-mousepad"><i class="nq-badge" data-icon="mouse"></i><div class="nq-note"><div class="nq-goals" data-h="note"></div>' +
   '<div class="nq-mouse"><kbd data-key="L">左键</kbd> / <kbd data-key="R">右键</kbd> 点按直拳 · 长按蓄力</div>' +
   '<div class="nq-swipe-keys"><span><i></i><u></u>左勾</span><span><i></i><u></u>右勾</span>' +
-  '<span><i></i><i></i><u></u>上勾</span></div><div>勾拳免瞄，拖后松开　<kbd>F</kbd> 取消</div></div></div>' +
+  '<span><i></i><i></i><u></u>上勾</span></div><div>免瞄准，划一下出拳　<kbd>F</kbd> 取消</div></div></div>' +
   instruction('tip', '') + instruction('call', 'side') +
   '<div class="nq-tag" data-h="tag"></div><div class="nq-effect" data-h="effect"></div>' +
   '<div class="nq-kanji" data-h="chant" lang="ja"></div>' +

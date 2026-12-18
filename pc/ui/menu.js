@@ -238,7 +238,7 @@ export class Menu {
       el(step,'i','mouse'+key)
       el(step,'b','trace '+dir)
       el(step,'span','',label)
-      step.setAttribute('aria-label',(key==='L'?'左键':'右键')+({left:'左拖',right:'右拖',up:'上拖'})[dir]+label)
+      step.setAttribute('aria-label',(key==='L'?'左键':'右键')+({left:'左划',right:'右划',up:'上划'})[dir]+label)
     }
     const actions=el(body,'div','breakActions')
     for(const it of m.items){
@@ -270,11 +270,11 @@ export class Menu {
     if(s.firstBout){
       const group=el(panel,'div','guideSteps')
       const tips=[
-        ['aim','鼠标出拳','瞄准点按出直拳，任意位置拖动出勾拳'],
+        ['aim','鼠标出拳','瞄准点按出直拳，任意位置划一下出勾拳'],
         s.firstRings?['dodge','看圈攻防','红圈点按出拳，黄圈按提示左闪 A、下闪 S、右闪 D']:
           ['shield','看盾防守','按住 Q 防左，E 防右，双盾同时按住 Q 和 E'],
         s.firstArmor?['force','先破护甲','瞄准肚皮，按住鼠标键，蓄满后松开']:
-          ['charge','打出组合技','先点肚皮，再按住鼠标键向上拖，松开出上勾拳']
+          ['charge','打出组合技','先点肚皮，再按鼠标键向上划出上勾拳']
       ]
       for(const [icon,label,text] of tips){
         const row=el(group,'div','guideStep')

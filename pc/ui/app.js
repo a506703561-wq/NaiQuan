@@ -1,4 +1,4 @@
-import {motion} from './gesture.js'
+import {dragDirection} from './gesture.js'
 import * as THREE from 'three'
 import { Fighter } from './fighter.js'
 import { Stage } from './stage.js'
@@ -129,7 +129,10 @@ window.addEventListener('blur',()=>{
   if(playing())action('pause')
 })
 window.addEventListener('contextmenu',e=>e.preventDefault())
-window.addEventListener('mousemove',e=>sight.point(e))
+window.addEventListener('mousemove',e=>{
+  sight.point(e)
+  if(playing())for(const hand of held.keys())strike(hand,false)
+})
 window.addEventListener('mousedown',e=>{
   if(!playing() || (e.button!==0 && e.button!==2))return
   e.preventDefault()
@@ -138,17 +141,26 @@ window.addEventListener('mousedown',e=>{
 })
 window.addEventListener('mouseup',e=>{
   if(!playing() || (e.button!==0 && e.button!==2))return
-  const left=e.button===0, hand=left?'L':'R', start=held.get(hand)
-  if(!start)return
-  held.delete(hand)
   sight.point(e)
-  const ms=Math.max(0,performance.now()-start.time)
+  // A very short flick may consist of just down and up in one frame.
+  strike(e.button===0?'L':'R',true)
+})
+function strike(hand,released){
+  const start=held.get(hand)
+  if(!start)return
+  const left=hand==='L'
   const {x,y}=deltaOf(start)
-  const type=motion(left,ms,x,y)
-  const part=sight.find()
+  const swipe=dragDirection(left,x,y)
+  if(!swipe && !released)return
+  // Consume once on the first qualifying movement. Continuing to move,
+  // returning to the starting point and releasing cannot add a second hit.
+  held.delete(hand)
+  const type=swipe || (left?'JAB':'CROSS')
+  const part=swipe?'':sight.find()
+  const ms=Math.max(0,performance.now()-start.time)
   if(queue.length<8)queue.push({left,type,part,heavy:ms>=300,raw:[hand,ms,-y,part,x].join(':')})
   sound.play('punch')
-})
+}
 function deltaOf(start){
   if(!start)return null
   return {x:(sight.x-start.x)*1080/innerHeight, y:(sight.y-start.y)*1080/innerHeight}
