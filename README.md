@@ -2,16 +2,20 @@
 
 <h1 align="center">奶拳 · NaiQuan</h1>
 
-<p align="center">在 PICO 上玩一场肉鸽拳击。进店问老板能不能打折，结果老板亮了血条。</p>
+<p align="center">在 Windows 或 PICO 上玩一场肉鸽拳击。进店问老板能不能打折，结果老板亮了血条。</p>
 
-<p align="center"><a href="https://github.com/a506703561-wq/NaiQuan/releases/latest"><b>下载 APK 和素材包</b></a> · <a href="#从源码构建">从源码构建</a> · <a href="ASSETS.md">素材授权</a> · <a href="https://github.com/a506703561-wq/NaiQuan/issues">反馈问题</a></p>
+<p align="center"><a href="https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.3/NaiQuan-PC-1.8.3-win-x64.zip"><b>下载 Windows 键鼠版</b></a> · <a href="pc/README.md">PC 玩法</a> · <a href="https://github.com/a506703561-wq/NaiQuan/releases/tag/v1.8.2"><b>PICO APK 和素材包</b></a> · <a href="#从源码构建">从源码构建</a> · <a href="ASSETS.md">素材授权</a> · <a href="https://github.com/a506703561-wq/NaiQuan/issues">反馈问题</a></p>
 
 ![奶蛙和擂台](docs/images/landscape.jpg)
 
-## 开打
+## Windows 键鼠版
+
+[下载 1.8.3 免安装 ZIP](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.3/NaiQuan-PC-1.8.3-win-x64.zip)，完整解压，双击 **奶拳.exe**。鼠标左右键出拳，A、S、D 闪避，Q、E 格挡。自由对战按胜利记录解锁。[完整键位和构建方法](pc/README.md)
+
+## PICO 版
 
 - **想直接玩**　打开 PICO Vibe Lab，搜索「奶拳」。
-- **想手动安装**　在 [Releases](https://github.com/a506703561-wq/NaiQuan/releases/latest) 选择以 `arm64-v8a.apk` 结尾的文件。电脑连上已开启开发者调试的头显并授权后，可在下载目录运行 `adb install -r NaiQuan-1.8.2-arm64-v8a.apk`。
+- **想手动安装**　在 [PICO 发布页](https://github.com/a506703561-wq/NaiQuan/releases/tag/v1.8.2) 选择以 `arm64-v8a.apk` 结尾的文件。电脑连上已开启开发者调试的头显并授权后，可在下载目录运行 `adb install -r NaiQuan-1.8.2-arm64-v8a.apk`。
 - **想看素材**　下载同页的 `NaiQuan-1.8.2-assets.zip`，里面有 180 个原创模型和 36 个合成音效。完整游戏资源可直接浏览 [模型](app/src/main/assets) 和 [声音](app/src/main/res/raw)。
 
 游戏面向 PICO Space Pro 等支持对应 PICO 空间能力的头显，要求 arm64-v8a 和 Android API 35 或以上。GitHub 版在应用列表中显示为「奶拳 GitHub 版」，包名 `dev.naiquan.github`，与 Vibe Lab 版各自保存进度。首次游玩请留足挥拳和闪避空间，按设备提示开启所需权限。

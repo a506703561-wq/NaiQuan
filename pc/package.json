@@ -1,0 +1,19 @@
+{
+  "name": "naiquan-pc",
+  "productName": "NaiQuan",
+  "version": "1.8.3",
+  "private": true,
+  "description": "奶拳 · PC 键鼠版",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "pwsh -NoProfile -File tools/build.ps1"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "rcedit": "4.0.1"
+  }
+}

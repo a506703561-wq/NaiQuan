@@ -1,0 +1,129 @@
+// Self-test the actual packaged window, with disposable storage and no gameplay overrides.
+const fs = require('node:fs')
+const path = require('node:path')
+const assert = require('node:assert/strict')
+const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms))
+module.exports = async (win, data) => {
+  const web=win.webContents
+  web.setAudioMuted(true)
+  const log=[], errors=[]
+  const output=path.join(data,'checks')
+  fs.mkdirSync(output,{recursive:true})
+  console.log('NQ_CHECK '+output)
+  web.on('console-message',(_evt,level,text)=>{
+    if(level>=2) console.log(text.slice(0,1024))
+    if(level===3) errors.push(text.slice(0,240))
+  })
+  const read=expression=>web.executeJavaScript(expression)
+  async function wait(condition,limit=12000) {
+    const deadline=Date.now()+limit
+    while(Date.now()<deadline) {
+      if(errors.length)throw new Error(errors[0])
+      if(await read('Boolean(window.checkState && ('+condition+'))'))return
+      await sleep(60)
+    }
+    throw new Error('Timed out '+condition+' '+await read('JSON.stringify([window.checkState?.page, window.checkState?.phase,document.body.innerText.slice(0,400)])'))
+  }
+  async function capture(name){
+    await read('new Promise(resolve=>{let n=5;const tick=()=>{if(--n===0)resolve(true);else requestAnimationFrame(tick)};requestAnimationFrame(tick)})')
+    await sleep(100)
+    const img=await web.capturePage(undefined,{stayHidden:true})
+    assert(!img.isEmpty(),name)
+    fs.writeFileSync(path.join(output,name+'.png'),img.toPNG())
+    log.push(name)
+  }
+  async function click(id){
+    await sleep(175)
+    const result=await read("(()=>{const b=document.querySelector('[data-id=\""+id+"\"]');if(!b||b.disabled)return false;b.click();return true})()")
+    assert(result,'No button '+id)
+  }
+  async function key(key,down=true) {
+    const code=key.length===1?'Key'+key:key
+    await read('window.dispatchEvent(new KeyboardEvent('+JSON.stringify(down?'keydown':'keyup')+',{key:'+JSON.stringify(key)+',code:'+JSON.stringify(code)+',bubbles:true}))')
+  }
+  async function tap(k){await key(k);await key(k,false)}
+  async function stroke(button,ms,part){
+    for(const type of ['mousedown','mouseup']){
+      await read('(()=>{const [x,y]=checkState.points['+JSON.stringify(part)+'];window.dispatchEvent(new MouseEvent("'+type+'",{clientX:x,clientY:y,button:'+button+',bubbles:true}))})()')
+      if(type==='mousedown'&&ms)await sleep(ms)
+    }
+  }
+  try {
+    await wait('checkState.ready && checkState.page==="HOME" && document.getElementById("boot").hidden',25000)
+    await sleep(600)
+    await capture('home')
+    const seeded=await read('checkState.testProfile')
+    const gpu=await read(`(()=>{const gl=document.querySelector('#world').getContext('webgl2');const ext=gl.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL 2'})()`)
+    console.log('Device',gpu)
+    await click('free')
+    await wait('checkState.menu?.title==="自由对战"')
+    const count=await read('checkState.menu.items.filter(b=>/^(free_|boss_)/.test(b.id)&&b.enabled).length')
+    assert.equal(count,seeded?16:0)
+    assert.equal(await read("Array.from(document.querySelectorAll('.card')).filter(b=>b.scrollHeight>b.clientHeight+1).length"),0)
+    await capture('roster')
+    if(seeded){
+      await click('boss_RIFT')
+    }else{
+      await click('story')
+      await wait('checkState.menu?.title==="剧情模式"')
+      await click('story_5')
+    }
+    await wait('checkState.menu?.items.some(x=>x.id==="fight")')
+    await click('fight')
+    await wait('checkState.page==="PLAY" && checkState.ready')
+    await tap('Enter')
+    await wait('checkState.phase==="FIGHT"')
+    await wait('checkState.phaseTime>.35'); await capture('fight')
+    await stroke(0,0,'BELLY')
+    await wait('checkState.hitId>0 && checkState.hitMotion==="JAB"')
+    await key('W')
+    await stroke(2,360,'HEAD')
+    await key('W',false)
+    await wait('checkState.hitMotion==="UPPER"')
+    await stroke(0,360,'CHEST')
+    await wait('checkState.hitMotion==="HOOK"')
+    for(const k of ['A','S','D','Q','E']){
+      await key(k)
+      await wait('checkState.held.includes("'+k+'")')
+      await key(k,false)
+    }
+    await tap('Escape')
+    await wait('checkState.page==="PAUSE"')
+    await capture('pause')
+    await click('home')
+    await wait('checkState.page==="HOME"')
+    if(seeded){
+      await click('stats')
+      await wait('checkState.menu?.title==="战绩图鉴"')
+      await click('mirror')
+      await wait('checkState.inMirror && checkState.ready')
+      await tap('P')
+      await tap('R')
+      await wait('document.querySelector("[data-do=record]").ariaPressed==="true"')
+      await capture('mirror-mode')
+      await sleep(1100)
+      await tap('R')
+      for(const ext of ['png','webm']){
+        const file=path.join(output,'mirror.'+ext)
+        for(let i=0;i<100 && !fs.existsSync(file);i++)await sleep(100)
+        assert(fs.statSync(file).size>1000,ext)
+      }
+      await tap('Escape')
+      await wait('!checkState.inMirror')
+      await tap('Escape')
+      await wait('checkState.page==="HOME"')
+      await click('trail')
+      await wait('checkState.page==="MENU"')
+      await capture('expedition')
+    }
+    assert.deepEqual(errors,[])
+    const report={ok:true,seeded,count,log}
+    fs.writeFileSync(path.join(output,'check.json'),JSON.stringify(report))
+    console.log('NQ_PASS '+JSON.stringify(report))
+  } catch(error) {
+    try { await capture('failure') } catch {}
+    fs.writeFileSync(path.join(output,'error.txt'),String(error.stack)+'\n'+errors.join('\n'))
+    console.error('NQ_FAIL '+error.stack)
+    process.exitCode=1
+  } finally {win.close()}
+}

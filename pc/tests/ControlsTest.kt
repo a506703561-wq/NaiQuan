@@ -1,0 +1,234 @@
+package dev.naiquan
+
+/** Run with the exact same Fight, SkillPractice and BossSurge as the game.
+ * These tests send keyboard poses and mouse releases, never set scores. */
+object ControlsTest {
+    private const val dt = 1f / 60
+
+    private class Machine(
+        val f: Fight = Fight(1, seed = 15, training = true),
+        private val practice: SkillPractice? = null
+    ) {
+        private val pad = PcControls()
+        fun tick(keys: String = "", vararg shots: String, aim: String = ""): Controls {
+            val input = pad.step(f, dt, keys, aim, shots.toList())
+            practice?.score(f, input, dt)
+            return input
+        }
+        fun waitFor(keys: String = "", ready: () -> Boolean) {
+            repeat(1200) {
+                if (ready()) return
+                tick(keys)
+            }
+            error("Timeout in ${f.phase} / ${f.drill}: ${f.hint} ${practice?.feedback}")
+        }
+    }
+
+    private fun keyboard() = with(Machine()) {
+        f.drill("FREE")
+        check(tick("A").leanSide == -1 && tick("D").leanSide == 1)
+        check(!tick("AD").lean && tick("AS").let { it.duck && !it.lean })
+        check(tick("Q").let { it.leftGuard && !it.rightGuard && !it.cover })
+        check(tick("E").let { !it.leftGuard && it.rightGuard && !it.cover })
+        check(tick("QE").cover && !tick("QEL").cover)
+        check(tick("TQE", "L:40:0:HEAD").let { it.taunt && !it.cover && it.strikes.isEmpty() })
+        check(!tick().taunt)
+        f.drill("ESCAPE")
+        repeat(30) { tick("A") }
+        check(f.shakes == 1)
+        tick("D")
+        repeat(4) { tick("", if (it % 2 == 0) "L:60:0:" else "R:60:0:") }
+        check(f.shakes == 6 && f.stun == 0f)
+    }
+
+    private fun mouse() = with(Machine()) {
+        f.drill("FREE")
+        repeat(120) { check(tick("LR").strikes.isEmpty()) }
+        check(tick("", "L:90:0:HEAD").strikes.single().type == Punch.JAB)
+        check(tick("", "R:179:80:CHEST:W").strikes.single().type == Punch.CROSS)
+        check(tick("", "L:55:0:BELLY").strikes.single().type == Punch.RAPID)
+        check(tick("", "R:180:41:LEFT").strikes.single().let {
+            it.type == Punch.HOOK && it.heavy && !it.left && it.part == Part.LEFT
+        })
+        check(tick("", "L:230:42:RIGHT").strikes.single().type == Punch.UPPER)
+        check(tick("W", "R:290:0:CHEST").strikes.single().type == Punch.UPPER)
+        check(tick("", "L:300:0:BELLY:W").strikes.single().let {
+            it.type == Punch.CHARGE && it.motionType == Punch.UPPER
+        })
+        check(tick("", "R:470:0:BELLY").strikes.single().motionType == Punch.HOOK)
+        val before = f.hits
+        check(tick("", "L:35:0:", aim = "CHEST").strikes.single().part == null)
+        check(f.hits == before)
+        check(tick("", "X:0:1:HEAD", "R:NaN:0:BELLY", "L:-5:0:CHEST").strikes.isEmpty())
+        check(tick("", "L:40:0:BELLY", "R:40:0:HEAD").strikes.single().type == Punch.DOUBLE)
+        check(f.hits == before + 1)
+        f.resumeInput()
+        check(tick("", "L:300:0:HEAD").strikes.isEmpty())
+        check(f.hits == before + 1)
+    }
+
+    private fun lesson() = with(Machine(Fight(0, seed = 4, readRings = true))) {
+        waitFor { f.phase == Phase.FIGHT }
+        tick("", "L:30:0:HEAD")
+        tick("", "R:300:0:CHEST")
+        check(f.lesson == 2)
+        for (key in listOf("Q", "S", "D")) {
+            waitFor { f.qte > 0 }
+            waitFor(key) { f.qte == 0f }
+        }
+        check(f.lesson == 5)
+        tick("", "R:80:0:HEAD")
+        tick("", "R:210:0:BELLY")
+        check(f.won && f.lesson == f.lessonCount)
+    }
+
+    private fun practice(skill: GymSkill) {
+        val coach = SkillPractice(skill, manual = true)
+        with(Machine(Fight(1, seed = 41, training = true, readRings = true), coach)) {
+            coach.reset(f)
+            repeat(360) { if (coach.showing) coach.preview(f, dt) }
+            check(!coach.showing)
+            when (skill) {
+                GymSkill.HEAVY -> tick("", "L:180:0:HEAD")
+                GymSkill.GUARD -> {
+                    tick("", "L:40:0:HEAD")
+                    check(f.hitBlocked && !coach.passed)
+                    tick("", "R:40:0:BELLY")
+                }
+                GymSkill.RUSH -> {
+                    waitFor { f.followReady }
+                    tick("", "R:60:0:HEAD")
+                    check(f.followHits == 0)
+                    repeat(6) {
+                        if (it == 3) waitFor { f.ringIndex == 1 }
+                        tick("", "L:60:0:${f.ring}")
+                        repeat(10) { tick() }
+                    }
+                    waitFor { f.follow == Follow.NONE }
+                }
+                GymSkill.SPRING -> {
+                    tick("", "L:70:0:BELLY")
+                    tick("", "R:230:70:CHEST")
+                }
+                GymSkill.CHAIN -> {
+                    waitFor { f.followReady }
+                    repeat(2) {
+                        val hand = if (f.nextLeft == true) "L" else "R"
+                        val ms = if (f.nextPunch == Punch.CROSS) 50 else 250
+                        val rise = if (f.nextPunch == Punch.UPPER) 75 else 0
+                        tick("", "$hand:$ms:$rise:BELLY")
+                    }
+                }
+                GymSkill.PRESS -> {
+                    tick("", "L:225:60:HEAD")
+                    tick("", "R:220:0:HEAD")
+                }
+                GymSkill.SHAKE -> for (hand in "LRL") tick("", "$hand:220:0:HEAD")
+                GymSkill.ARMOR -> tick("", "L:310:0:BELLY")
+                GymSkill.TARGET -> {
+                    waitFor { f.followReady }
+                    tick("", "L:290:0:${f.ring}")
+                    check(!coach.passed)
+                    tick("", "R:330:0:${f.ring}")
+                }
+                GymSkill.ESCAPE -> for (key in "ADADAD") tick(key.toString())
+                GymSkill.BREACH -> {
+                    waitFor { f.readPart != null }
+                    tick("", "L:50:0:${f.readPart}")
+                    waitFor { f.breach > 0f }
+                    tick("", "R:310:0:HEAD")
+                }
+                GymSkill.FINISH -> {
+                    tick("", "R:299:0:BELLY")
+                    check(!coach.passed)
+                    tick("", "R:300:0:BELLY")
+                }
+                GymSkill.READ -> {
+                    tick("", "R:50:0:HEAD")
+                    check(f.readCleared == 0)
+                    tick("", "L:80:0:BELLY")
+                    waitFor { f.dodge == Dodge.DUCK }
+                    waitFor("S") { f.readCleared == 2 }
+                    waitFor { f.dodge == Dodge.LEAN }
+                    waitFor("A") { f.readCleared == 3 }
+                }
+            }
+            check(coach.passed) { "$skill failed: ${coach.feedback} ${f.hint}" }
+        }
+    }
+
+    // Full offline replay, from entrance through the 30% threshold and KO.
+    // Driving the real Fight also exercises the input gates around each cast.
+    private fun boss(kind: TrailBoss) = with(Machine(
+        Fight(kind.level, seed = 94, freeBoss = kind, readRings = true)
+    )) {
+        var cast: BossSurge? = null
+        var usedRealm = false
+        var resumed = false
+        for (frame in 0 until 18000) {
+            if (f.phase == Phase.RESULT) break
+            val active = f.surge
+            if (active != null) {
+                cast = active
+                if (!resumed && active.resolved >= 3) {
+                    val done = active.resolved
+                    f.resumeInput()
+                    waitFor { !f.resuming }
+                    check(active.resolved == done)
+                    resumed = true
+                }
+                val pose = when (active.activePrompt) {
+                    SurgePrompt.LEFT -> "A"
+                    SurgePrompt.RIGHT -> "D"
+                    SurgePrompt.DUCK -> "S"
+                    SurgePrompt.BLOCK_LEFT -> "Q"
+                    SurgePrompt.BLOCK_RIGHT -> "E"
+                    SurgePrompt.BLOCK_BOTH -> "QE"
+                    else -> ""
+                }
+                if (active.activePrompt == SurgePrompt.RAPID && frame % 15 == 0)
+                    tick("", if (frame % 30 == 0) "R:75:0:CHEST" else "L:75:0:CHEST")
+                else tick(pose)
+                continue
+            }
+            when {
+                f.phase == Phase.FINISH && f.phaseTime >= .32f -> tick("", "L:320:0:BELLY")
+                f.phase == Phase.BARRAGE && frame % 15 == 0 -> tick("", "L:65:0:${f.ring}")
+                f.phase != Phase.FIGHT -> tick()
+                f.readRing == ReadRing.EVADE -> tick(if (f.dodge == Dodge.DUCK) "S" else "A")
+                f.canUnleash -> {
+                    tick(" ")
+                    check(f.aura > 0)
+                    usedRealm = true
+                }
+                frame % 20 != 0 || f.flight > 0f -> tick()
+                f.readPart != null -> tick("", "R:70:0:${f.readPart}")
+                f.follow == Follow.RUSH -> tick("", "R:60:0:${f.ring}")
+                f.follow == Follow.TARGET -> tick("", "R:315:0:${f.ring}")
+                f.follow == Follow.SEQUENCE -> {
+                    val hand = if (f.nextLeft == true) "L" else "R"
+                    val ms = if (f.nextPunch == Punch.CROSS) 65 else 220
+                    val rise = if (f.nextPunch == Punch.UPPER) 66 else 0
+                    tick("", "$hand:$ms:$rise:HEAD")
+                }
+                else -> {
+                    val target = f.opening ?: f.armorPart ?: f.weak ?: Part.CHEST
+                    val ms = if (f.canDash) 70 else 310
+                    tick("", "L:$ms:0:$target")
+                }
+            }
+        }
+        val final = checkNotNull(cast) { "$kind: ${f.phase} ${f.resultReason}" }
+        check(final.done && final.passed && resumed) { "$kind: ${final.successes} / ${final.beats}" }
+        check(f.phase == Phase.RESULT && f.won && f.ko && !f.autoFinisher && usedRealm)
+    }
+
+    @JvmStatic fun main(args: Array<String>) {
+        keyboard()
+        mouse()
+        lesson()
+        GymSkill.entries.forEach(::practice)
+        TrailBoss.entries.forEach(::boss)
+        println("PC controls passed: keyboard, mouse, tutorial, ${GymSkill.entries.size} drills and ${TrailBoss.entries.size} full boss bouts")
+    }
+}
