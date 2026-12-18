@@ -13,6 +13,46 @@ object CampaignTest {
         act(id)
     }
     private fun Game.tick(event: String? = null) = step(1f / 60, "", "BELLY", listOfNotNull(event))
+    private fun Game.action(key: String) = cards().single { it["id"].toString().endsWith("_$key") }["id"].toString()
+    private fun Game.select(vararg keys: String) = keys.forEach { choose(action(it)) }
+
+    private fun tutorial(dir: File) {
+        Game(dir).apply {
+            choose("lesson")
+            act("skip")
+            check(state()["teaching"] == true)
+            tick("L:30:0:HEAD")
+            tick("R:300:0:CHEST")
+            for (key in listOf("Q", "S", "D")) {
+                fun incoming() = (state()["qte"] as Float) > 0f
+                for (i in 0 until 240) {
+                    if (incoming()) break
+                    tick()
+                }
+                check(incoming())
+                for (i in 0 until 240) {
+                    if (!incoming()) break
+                    step(1f / 60, key, "", emptyList())
+                }
+            }
+            tick("R:80:0:HEAD")
+            tick("R:210:0:BELLY")
+            act("skip")
+            check(state()["page"] == "RESULT")
+            choose("story_5")
+            check(state()["fightId"] == null)
+            val detail = (state()["menu"] as Map<*, *>)["detail"].toString()
+            check(listOf("鼠标", "左键", "右键", "红圈", "黄圈").all { it in detail })
+            choose("rings")
+            val classic = (state()["menu"] as Map<*, *>)["detail"].toString()
+            check("Q" in classic && "E" in classic && "黄圈" !in classic)
+            choose("fight")
+            check(state()["campaign"] == true && state()["level"] == 5)
+            close()
+        }
+        val p = Profile(dir)
+        check(p.tutorial && p.played == 0 && p.stars == 0)
+    }
 
     private fun cleanStart(dir: File) {
         val g = Game(dir)
@@ -110,6 +150,96 @@ object CampaignTest {
         }
     }
 
+    private fun daily(dir: File) {
+        var day = 20_000L
+        Game(dir) { day }.apply {
+            check(state()["souls"] == 0 && state()["dailyReward"] == 5 && state()["checkedIn"] == false)
+            check(listOf("daily", "shop", "upgrade", "gear").all { enabled(it) })
+            choose("daily")
+            act("daily")
+            check(state()["page"] == "HOME" && !enabled("daily") && state()["souls"] == 5)
+            check(state()["signStreak"] == 1 && state()["checkedIn"] == true)
+            choose("gear")
+            check(!enabled(action("sign")))
+            day++ // Cross midnight without a screen transition.
+            select("sign")
+            act("back")
+            check(!enabled("daily") && state()["signStreak"] == 2 && state()["souls"] == 10)
+            day--
+            check(!enabled("daily") && state()["dailyReward"] == 0)
+            act("daily")
+            day += 3
+            check(enabled("daily") && state()["signStreak"] == 0 && state()["souls"] == 10)
+            choose("daily")
+            close()
+        }
+        Game(dir) { day }.apply {
+            check(!enabled("daily") && state()["signStreak"] == 1 && state()["souls"] == 15)
+            choose("shop")
+            check((state()["menu"] as Map<*, *>)["art"] == "arena/glovepearl1.glb")
+            select("glove2")
+            check(!enabled(action("equip")))
+            act(action("equip"))
+            check(state()["souls"] == 15 && state()["gloveName"] == "练习拳套")
+            close()
+        }
+    }
+
+    private fun wallet(dir: File) {
+        // Load an existing wallet with 20 days of rewards but no campaign wins.
+        val day = 21_000L
+        with(Profile(dir).trail) {
+            for (d in day - 20 until day) soul.sign(d)
+            saveSoul()
+        }
+        Game(dir) { day }.apply {
+            check(state()["dailyReward"] == 10 && state()["souls"] == 110 && !enabled("trail"))
+            choose("daily", "upgrade")
+            check(!enabled(action("perk1")))
+            select("branch0", "cancel")
+            check(state()["souls"] == 120)
+            repeat(3) {
+                select("branch0")
+                val confirm = action("upgrade")
+                choose(confirm)
+                act(confirm)
+            }
+            check(!enabled(action("branch0")) && state()["souls"] == 84)
+            select("perk1", "perk2")
+            act("back")
+            choose("shop")
+            select("glove1")
+            check(!enabled(action("equip"))) // Awakening is still required.
+            select("cancel", "glove2")
+            check((state()["menu"] as Map<*, *>)["art"] == "arena/glovered1.glb")
+            select("cancel")
+            check(state()["souls"] == 84 && state()["gloveName"] == "练习拳套")
+            select("glove2")
+            val buy = action("equip")
+            choose(buy)
+            act(buy)
+            check(state()["souls"] == 44 && state()["gloveName"] == "赤焰拳套")
+            check((state()["menu"] as Map<*, *>)["art"] == "arena/glovered1.glb")
+            select("glove0", "equip")
+            act("back")
+            choose("gear")
+            select("glove2", "equip", "tree")
+            check(enabled(action("perk2")) && !enabled(action("branch0")))
+            act("back")
+            act("back")
+            check(!enabled("trail") && !enabled("daily") && state()["souls"] == 44)
+            choose("free")
+            check(!enabled("free_5") && TrailBoss.entries.none { enabled("boss_$it") })
+            close()
+        }
+        val p = Profile(dir)
+        check(p.stars == 0 && p.played == 0 && !p.awoken && p.trail.stage == TrailStage.START)
+        with(p.trail.soul) {
+            check(souls == 44 && glove == SoulGlove.FIRE && !owns(SoulGlove.DAWN))
+            check(streak == 21 && level(0) == 3 && perk == SoulPerk.DODGE)
+        }
+    }
+
     private fun seed(dir: File) {
         Seed.main(arrayOf(dir.absolutePath))
         check(runCatching { Seed.main(arrayOf(dir.absolutePath)) }.isFailure)
@@ -128,13 +258,24 @@ object CampaignTest {
         val ranks = g.cards().filter { it["id"].toString().substringAfterLast('_').startsWith("rank") }
         check(ranks.size == 16 && ranks.all { it["enabled"] == true })
         g.choose(ranks.first()["id"].toString())
-        val kit = g.cards().first { it["id"].toString().endsWith("_kit0") }["id"].toString()
+        g.select("soul", "tree")
+        g.act("back")
+        g.act("back")
+        val kit = g.action("kit0")
         g.choose(kit)
         g.act(kit)
+        g.act("back")
+        g.choose("shop")
+        g.select("glove2", "equip")
+        g.act("back")
+        g.choose("upgrade")
+        g.select("perk1")
         g.close()
         val p = Profile(dir)
         check(p.trail.stage == TrailStage.MAP && p.trail.rank == 15)
         check(p.trail.soul.souls == 1028 && p.trail.wins == 0 && p.played == 0)
+        check(p.trail.soul.glove == SoulGlove.FIRE && p.trail.soul.perk == SoulPerk.PIERCE)
+        check(p.trail.loadout?.glove == SoulGlove.PRACTICE && p.trail.loadout?.perk == SoulPerk.NONE)
     }
 
     private fun backup(dir: File) {
@@ -160,14 +301,20 @@ object CampaignTest {
         val fresh = File(dir, "fresh")
         val fixture = File(dir, "seed")
         val recovery = File(dir, "recovery")
+        val checkIns = File(dir, "daily")
+        val existing = File(dir, "wallet")
+        val novice = File(dir, "tutorial")
         try {
+            tutorial(novice)
             cleanStart(fresh)
             story(fresh)
+            daily(checkIns)
+            wallet(existing)
             seed(fixture)
             backup(recovery)
-            println("CampaignTest passed: locks, training, pause/retry, independent stars, rematches, seed, expedition and backup")
+            println("CampaignTest passed: locks, training, pause/retry, stars, rematches, check-in, wallet, seed, expedition and backup")
         } finally {
-            for (slot in listOf(fresh, fixture, recovery)) {
+            for (slot in listOf(fresh, fixture, recovery, checkIns, existing, novice)) {
                 for (name in listOf("profile.properties", "profile.bak", "profile.new", "backup.new"))
                     File(slot, name).delete()
                 slot.delete()

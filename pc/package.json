@@ -1,7 +1,7 @@
 {
   "name": "naiquan-pc",
   "productName": "NaiQuan",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "private": true,
   "description": "奶拳 · PC 键鼠版",
   "main": "main.cjs",

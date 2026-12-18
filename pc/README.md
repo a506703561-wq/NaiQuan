@@ -1,14 +1,18 @@
-# 奶拳 · Windows 键鼠版 1.8.3
+# 奶拳 · Windows 键鼠版 1.8.4
 
-**[下载 Windows x64 免安装包](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.3/NaiQuan-PC-1.8.3-win-x64.zip)**
+**[下载 Windows x64 免安装包](https://github.com/a506703561-wq/NaiQuan/releases/download/pc-v1.8.4/NaiQuan-PC-1.8.4-win-x64.zip)**
 
 完整解压 ZIP，双击 `奶拳.exe`。游戏自带运行环境，可离线游玩。建议 Windows 10/11 64 位，显卡需支持 WebGL 2。请保留程序旁的 `resources` 和其他文件。
 
-![PC 版剧情对战画面](fight.png)
+![首页和常用入口](docs/home.png)
+
+主页右侧可直接签到、用蛙魂升级和购买拳套。先预览，再确认消费。下方“我的拳套”可换装。外观适用于各模式，能力和天赋从下一局远征开始生效。
+
+![奶蛙身旁和下方同步提示操作、倒计时和连打进度](fight.png)
 
 ## 第一场
 
-在“训练场 → 基础教学”练习出拳和闪避，或从“剧情模式”第一关开始。红圈要打，黄圈按提示闪避并保持到合圈，金圈是反击机会。喜欢格挡可以在开打前切换为“经典格挡”。
+在主页点“新手教学”跟练七步，或直接从“剧情模式”第一关开始。红圈要打，黄圈按提示闪避并保持到合圈，金圈是反击机会。喜欢格挡可以在开打前切换为“经典格挡”。
 
 | 操作 | 键鼠 |
 | --- | --- |
@@ -22,6 +26,14 @@
 | 挣脱眩晕 | 交替按 A 和 D，或交替点击左右键 |
 | 拳域、挑衅 | 能量满时按空格，按住 T 挑衅 |
 | 菜单、暂停、全屏 | 鼠标点击或方向键和 Enter。Esc 返回或暂停，F11 全屏 |
+
+按 Esc 暂停，可查看当前动作和挑战进度。按 Esc 继续。
+
+![对战暂停与当前操作](docs/pause.png)
+
+击倒后跟着红圈连打，最后按住鼠标键，蓄满后松开。击飞距离随终结表现变化。
+
+![击飞跟拍](docs/ko.png)
 
 ## 解锁和存档
 
@@ -48,7 +60,9 @@ npm ci
 $cp = 'build/tests.jar;build/kotlin-stdlib.jar'
 java -cp $cp dev.naiquan.ControlsTest
 java -cp $cp dev.naiquan.CampaignTest
-.\dist\NaiQuan-PC-1.8.3-win-x64\奶拳.exe --verify-pc
+.\dist\NaiQuan-PC-1.8.4-win-x64\奶拳.exe --verify-pc
 ```
+
+[界面原画和生图提示](docs/art-prompts.md)
 
 项目代码按 [MIT](../LICENSE) 授权。模型、音乐和其他素材请参阅[素材使用说明](../ASSETS.md)与[第三方来源](../THIRD_PARTY.md)。运行时许可随下载包提供。

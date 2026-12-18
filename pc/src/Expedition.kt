@@ -1,7 +1,5 @@
 package dev.naiquan
 
-import java.time.LocalDate
-
 private typealias TrailScreen = () -> Map<String, Any?>
 
 /**
@@ -12,6 +10,7 @@ internal class Expedition(
     val run: TrailRun,
     val startFight: () -> Unit,
     val home: () -> Unit,
+    private val today: () -> Long,
     val readRings: () -> Boolean = { false }
 ) {
     private val soul get() = run.soul
@@ -21,11 +20,18 @@ internal class Expedition(
     private val actions = mutableMapOf<String, () -> Unit>()
     private var revision = 0L
 
-    fun open(gear: Boolean = false) {
+    enum class Section { ROUTE, WARDROBE, TALENTS, SHOP }
+
+    fun open(section: Section = Section.ROUTE) {
         revision++
         actions.clear()
         pages.clear()
-        pages.addLast(if (gear) ::wardrobe else ::current)
+        pages.addLast(when (section) {
+            Section.ROUTE -> ::current
+            Section.WARDROBE -> ::wardrobe
+            Section.TALENTS -> ::talents
+            Section.SHOP -> ::shop
+        })
     }
 
     fun menu(): Map<String, Any?> {
@@ -100,8 +106,10 @@ internal class Expedition(
 
     private fun difficulty(): Map<String, Any?> {
         val next = (soul.highest + 1).coerceAtMost(15)
+        val guide = if (next == 0) "先选难度 0，再选一套行装。每层选一条路，打赢首领就能拿蛙魂。"
+            else "通关可提高难度。击败的首领会加入自由对战和陪练。"
         return page("无尽远征", "3 章 · 15 层 · 最佳 ${run.bestWins} 胜",
-            run.message.ifBlank { "通关后可再挑战高一至两级的难度。击败首领后，可以在自由对战和陪练中选择它。" }) {
+            run.message.ifBlank { guide }) {
             rankButton(next, true)
             profileButton()
             for (rank in 0..15) if (rank != next) rankButton(rank, false)
@@ -124,7 +132,7 @@ internal class Expedition(
     }
 
     private fun kits(rank: Int) = page("选择行装", line("难度 $rank", "通关 +${12 + rank * 2} 蛙魂", profile),
-        line("本局拳套与天赋在出发时锁定", TrailBoss.entries.joinToString("  ") {
+        line("选一套立即出发，拳套和天赋本局不变", TrailBoss.entries.joinToString("  ") {
             (if (soul.cleared(rank, it)) "★" else "☆") + it.label
         })) {
         TrailKits.kits.forEachIndexed { i, kit ->
@@ -169,7 +177,8 @@ internal class Expedition(
     private fun route(): Map<String, Any?> {
         val gate = run.map.gate(run.depth)
         val trial = run.trial
-        val guide = line(run.message, "守关 ${gate.name()}", run.affixes(gate).label,
+        val guide = line(if (run.depth == 0 && run.rank == 0) "选一条路前进，金币只在本局使用" else run.message,
+            "守关 ${gate.name()}", run.affixes(gate).label,
             if (trial != TrailTrial.NONE) "${trial.label} · ${trial.tip}" else null, run.commission.tip)
         return page("第 ${run.depth / 5 + 1} 章 · 选择路线", resources, guide, art(gate)) {
             for (n in run.choices) {
@@ -515,49 +524,73 @@ internal class Expedition(
 
     // Permanent profile. A purchase or upgrade is confirmed separately, and
     // only a successful operation writes the combined wallet and route save.
-    private val day get() = LocalDate.now().toEpochDay()
-    private fun streak(today: Long) = if (today > soul.lastDay + 1) 0 else soul.streak
-    private fun signReward(today: Long) = SoulBook.reward(streak(today) % 7 + 1)
+    data class CheckIn(val date: Long, val checkedIn: Boolean, val streak: Int, val reward: Int) {
+        val available get() = !checkedIn && reward > 0
+        val description get() = when {
+            checkedIn -> "今日已签 · 连续 $streak 天"
+            available -> "领取 +$reward 蛙魂"
+            else -> "请核对系统日期"
+        }
+    }
+
+    fun checkIn(): CheckIn {
+        val date = today()
+        val streak = if (date > soul.lastDay + 1) 0 else soul.streak
+        val reward = when {
+            soul.canSign(date) -> SoulBook.reward(streak % 7 + 1)
+            date == soul.lastDay -> SoulBook.reward(streak)
+            else -> 0
+        }
+        return CheckIn(date, date == soul.lastDay, streak, reward)
+    }
+
+    fun claim(date: Long) {
+        if (date == today() && soul.canSign(date)) {
+            soul.sign(date)
+            run.saveSoul()
+        }
+    }
+
     private val branches = listOf("拳法", "体魄", "财运")
 
     private fun wardrobe(): Map<String, Any?> {
-        val today = day
-        val label = when {
-            today < soul.lastDay -> "请核对系统日期"
-            soul.canSign(today) -> "签到领取 · +${signReward(today)} 蛙魂"
-            else -> "今日已签到"
-        }
-        return page("永久养成", profile, "拳套外观可在各模式使用。拳套能力和天赋从下一局远征开始生效。") {
-            button("sign", label, "连续 ${streak(today)} 天 · 第 7 天双倍", soul.canSign(today), "gold") {
-                if (today == day && soul.canSign(today)) {
-                    soul.sign(today)
-                    run.saveSoul()
-                }
+        val daily = checkIn()
+        return page("我的拳套", profile, "拳套外观可在各模式使用。拳套能力和天赋从下一局远征开始生效。",
+            art = gloveArt(soul.glove)) {
+            button("sign", "签到 · ${daily.description}", "连续签到每 7 天奖励翻倍", daily.available, "gold") {
+                claim(daily.date)
             }
-            button("tree", "蛙魂天赋", branches.indices.joinToString(" · ") {
+            button("tree", "蛙魂升级与专长", branches.indices.joinToString(" · ") {
                 "${branches[it]} ${soul.level(it)}/3"
             }, accent = "green") { visit(::talents) }
-            for (glove in SoulGlove.entries) {
-                val worn = glove == soul.glove
-                val state = when {
-                    worn -> "已装备"
-                    soul.owns(glove) -> "已拥有"
-                    glove == SoulGlove.PURPLE -> "本局破韧 ${run.breaks.coerceAtMost(3)}/3"
-                    glove == SoulGlove.LEGEND -> "击败首领 ${TrailBoss.entries.count(run::unlocked)}/3"
-                    else -> glove.requirement
-                }
-                button("glove${glove.ordinal}", "${glove.label}拳套 · $state", glove.tip,
-                    accent = if (worn) "gold" else "", art = gloveArt(glove)) { visit { gloves(glove) } }
-            }
+            for (glove in SoulGlove.entries) gloveCard(glove, "返回我的拳套")
         }
+    }
+
+    private fun shop() = page("拳套商店", profile, "选择拳套预览。确认购买后立即装备，能力从下一局远征生效。",
+        art = gloveArt(soul.glove)) {
+        for (glove in SoulGlove.entries.sortedByDescending { soul.price(it) }) gloveCard(glove, "返回商店")
+    }
+
+    private fun gloveCard(glove: SoulGlove, backLabel: String) {
+        val worn = glove == soul.glove
+        val state = when {
+            worn -> "已装备"
+            soul.owns(glove) -> "已拥有"
+            glove == SoulGlove.PURPLE -> "本局破韧 ${run.breaks.coerceAtMost(3)}/3"
+            glove == SoulGlove.LEGEND -> "击败首领 ${TrailBoss.entries.count(run::unlocked)}/3"
+            else -> glove.requirement
+        }
+        button("glove${glove.ordinal}", "${glove.label}拳套 · $state", glove.tip,
+            accent = if (worn) "gold" else "", art = gloveArt(glove)) { visit { gloves(glove, backLabel) } }
     }
 
     private fun gloveArt(glove: SoulGlove) = "arena/glove${glove.color}1.glb"
 
-    private fun payment(fee: Int) = if (fee > soul.souls) "还差 ${fee - soul.souls} 蛙魂"
+    private fun payment(fee: Int) = if (fee > soul.souls) "还差 ${fee - soul.souls} 蛙魂，可每日签到或通关远征"
         else "蛙魂 ${soul.souls} → ${soul.souls - fee}"
 
-    private fun gloves(glove: SoulGlove): Map<String, Any?> {
+    private fun gloves(glove: SoulGlove, backLabel: String): Map<String, Any?> {
         val worn = glove == soul.glove
         val owned = soul.owns(glove)
         val fee = soul.price(glove)
@@ -565,16 +598,22 @@ internal class Expedition(
             worn -> "已装备"
             owned -> "装备拳套"
             fee == 0 -> "尚未解锁"
-            fee > soul.souls -> "蛙魂不足"
-            else -> "购买并装备"
+            fee > soul.souls -> "需要 $fee 蛙魂"
+            else -> "购买并装备 · −$fee 蛙魂"
+        }
+        val cost = when {
+            worn -> "当前使用中"
+            owned -> "已拥有，免费换装"
+            fee > 0 -> payment(fee)
+            else -> glove.requirement
         }
         return page("${glove.label}拳套", profile, glove.tip, gloveArt(glove)) {
-            button("equip", label, if (!owned && fee > 0) payment(fee) else glove.requirement,
+            button("equip", label, cost,
                 !worn && (owned || fee in 1..soul.souls), "gold") {
                 if ((soul.owns(glove) || soul.buy(glove)) && soul.equip(glove)) run.saveSoul()
                 back()
             }
-            button("cancel", "返回养成") { back() }
+            button("cancel", backLabel) { back() }
         }
     }
 
@@ -584,19 +623,20 @@ internal class Expedition(
         else -> "开局 +$level 金"
     }
 
-    private fun talents() = page("蛙魂天赋", profile, "每条路线升至 3 级可解锁两项专长。全局同时只能启用一项。") {
+    private fun talents() = page("蛙魂升级", profile, "选一项预览升级。满 3 级可选专长，只能启用一项。下局远征生效。") {
         for ((i, name) in branches.withIndex()) {
             val level = soul.level(i)
             val fee = soul.cost(i)
             val label = if (fee == 0) "已满级" else "升级消耗 $fee 蛙魂"
             button("branch$i", "$name · $level/3", line(boost(i, level), label), fee > 0, "gold") {
                 visit {
-                    page("升级$name", "${boost(i, level)} → ${boost(i, level + 1)}", payment(fee)) {
-                        button("upgrade", "确认升级 · −$fee 蛙魂", enabled = soul.souls >= fee, accent = "gold") {
+                    page("升级$name · $level → ${level + 1} 级", "${boost(i, level)} → ${boost(i, level + 1)}", payment(fee)) {
+                        val confirm = if (soul.souls >= fee) "确认升级 · −$fee 蛙魂" else "需要 $fee 蛙魂"
+                        button("upgrade", confirm, enabled = soul.souls >= fee, accent = "gold") {
                             if (soul.level(i) == level && soul.upgrade(i)) run.saveSoul()
                             back()
                         }
-                        button("cancel", "返回天赋") { back() }
+                        button("cancel", "返回蛙魂升级") { back() }
                     }
                 }
             }

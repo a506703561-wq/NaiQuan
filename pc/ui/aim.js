@@ -30,6 +30,10 @@ export class Sight {
       this.moving=[a[0]+(b[0]-a[0])*s.targetT,a[1]+(b[1]-a[1])*s.targetT]
     }
     this.primary=s.readPart || s.ring || (s.readRing ? null : s.opening)
+    // Share the exact screen-space target with the HUD, including moving rings.
+    s.sight={nodes:this.nodes,x:this.x,y:this.y,
+      focus:s.readRing==='EVADE' ? [this.w/2,this.h*.445]
+        : this.moving || this.nodes[this.primary || s.rushPreview || s.barragePreview || s.weak]}
   }
   find(x=this.x,y=this.y){
     const s=this.s
@@ -55,6 +59,7 @@ export class Sight {
   draw(s){
     const c=this.ctx,u=this.u
     c.clearRect(0,0,this.w,this.h)
+    if(s.phase==='IMPACT' || s.phase==='VICTORY')return
     c.lineJoin=c.lineCap='round'
     function circle([x,y],r,color,width=3,progress=1,fill=''){
       if(progress<=0 || r<=0)return
@@ -73,6 +78,7 @@ export class Sight {
     }
     const play=s.phase==='FIGHT' && !s.surge && !s.resuming && s.flight<=0
     const target=this.primary || s.rushPreview || s.barragePreview
+    let ring
     if(play && s.follow==='NONE' && !s.readRing && s.guardPart!==s.weak && s.weak && !target){
       const [x,y]=this.nodes[s.weak]
       c.save();c.translate(x,y);c.rotate(.7854)
@@ -86,17 +92,34 @@ export class Sight {
     }
     if(play && s.readRing==='EVADE'){
       const p=[this.w/2,this.h*.445],r=52*u
-      circle(p,r,GOLD,4,1,'#1611227c')
+      const ready=s.slippingNow || s.guardingNow
+      circle(p,r,ready?MINT:GOLD,4,1,ready?'#035754b3':'#1611227c')
       circle(p,r+60*u*s.readRemaining,GOLD,2.5)
-      label(p[0],p[1],s.dodge==='DUCK'?'↓  S':'A  ↔  D',PEARL)
+      label(p[0],p[1],s.dodge==='DUCK'?'↓  S':'A  ↔  D',ready?MINT:PEARL)
     } else if((play || s.phase==='BARRAGE') && target && this.nodes[target]){
       const p=this.moving || this.nodes[target]
       const red=s.readRing==='HIT'||s.phase==='BARRAGE'&&!s.barrageRising||s.follow==='RUSH'&&s.followReady
       const color=red?RED:GOLD
       const radius=Math.min(this.r*.61,42*u)
       const fraction=s.readRemaining || s.ringTimeFraction || s.openingFraction || 0
+      ring={x:p[0],y:p[1],outer:radius+38*u*fraction}
       circle(p,radius,color,5,1,color+'44')
       if(fraction)circle(p,radius+fraction*38*u,PEARL,2)
+      // The six wedges follow accepted hits. Keep the outer ring red so the
+      // target still reads as a strike prompt while the last wedge lights.
+      if(play && s.follow==='RUSH' && s.followReady && s.followGoal>0){
+        const step=PI2/s.followGoal
+        if(this.lit!==s.followHits || this.fight!==s.fightId){
+          this.fight=s.fightId;this.lit=s.followHits;this.litAt=s.anim
+        }
+        for(let i=0;i<s.followGoal;i++){
+          const a=i*step-Math.PI/2
+          const pulse=i===this.lit-1 && s.anim-this.litAt<.13
+          c.beginPath();c.arc(p[0],p[1],radius*.77,a+.1,a+step-.1)
+          c.strokeStyle='#442324d9';c.lineWidth=7*u;c.stroke()
+          c.strokeStyle=pulse?PEARL:i<this.lit?GOLD:'#a53931';c.lineWidth=(pulse?6:4.5)*u;c.stroke()
+        }
+      }
       circle(p,4*u,PEARL,1.6,1,color)
     }
     const [x,y]=[this.x,this.y], hold=Math.max(s.holdL,s.holdR)
@@ -106,7 +129,16 @@ export class Sight {
     circle(p,2.3*u,color,1,1,color)
     if(hold>0)circle(p,17*u,hold>=.3?GOLD:MINT,3.8,hold/.3)
     const punch=hold>=.18?((s.keys.includes('W')||s.rising)?'上勾':'勾拳'):''
-    const text=[labels[s.aim],hold>=.3?'蓄力'+punch:punch].filter(Boolean).join(' · ')
-    if(text && (!s.surge || s.surge.kind==='ECHO'))label(x,y+32*u,text,color)
+    const text=[labels[s.aim],hold>=.3?'蓄满，松开打'+punch+'拳':punch].filter(Boolean).join(' · ')
+    if(text && s.readRing!=='EVADE' && (!s.surge || s.surge.kind==='ECHO')){
+      let baseline=y+32*u
+      // Allow space for the shrinking halo plus the text outline.
+      if(ring && Math.abs(x-ring.x)<ring.outer+65*u && Math.abs(baseline-ring.y)<ring.outer+14*u){
+        baseline=ring.y+ring.outer+17*u
+        if(baseline>this.h*.8)baseline=ring.y-ring.outer-15*u
+      }
+      if(baseline>this.h-15*u)baseline=y-25*u
+      label(x,baseline,text,color)
+    }
   }
 }

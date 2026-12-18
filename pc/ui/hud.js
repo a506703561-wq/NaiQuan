@@ -37,7 +37,7 @@ function clock(s) {
 function punch(type, left) {
   const hand = left == null ? '鼠标' : left ? '左键' : '右键'
   if (type === 'HOOK') return '长按' + hand + '松开 · 勾拳'
-  if (type === 'UPPER') return 'W + 长按' + hand + ' · 上勾拳'
+  if (type === 'UPPER') return 'W + 长按' + hand + '，松开打上勾拳'
   if (type === 'CHARGE') return '按住' + hand + ' 0.3 秒松开'
   return '点击' + hand + ' · 直拳'
 }
@@ -66,7 +66,7 @@ function defense(s) {
   const beat = s.violetBeat > 0 ? '   ' + s.violetBeat + '/3' : s.windmillBeat >= 0 ? '   ' + (s.windmillBeat + 1) + '/4' : ''
   const title = s.rescue ? '绝境救援' : (s.move || '来拳') + beat
   if (s.readRing === 'HIT') {
-    return [s.readCorrection || title, '点击' + (parts[s.readPart] || '') + '红圈', 'red', remain]
+    return [s.readCorrection || title + '   ·   左右键任选', '点击' + (parts[s.readPart] || '') + '红圈', 'red', remain]
   }
   const slip = dodges[s.dodge]
   const green = s.guardingNow || s.slippingNow
@@ -75,7 +75,8 @@ function defense(s) {
     return ['黄圈   ·   ' + (prep || title), '按住 ' + slip, green ? 'mint' : 'gold', remain]
   }
   const guard = guards[s.guard] || 'Q + E 双防'
-  const text = s.teaching && s.lesson >= 3 ? slip : guard + (slip && !s.rescue ? '   或   ' + slip : '')
+  const text = '按住 ' + (s.teaching && s.lesson >= 3 && slip ? slip
+    : guard + (slip && !s.rescue ? '   或   ' + slip.replace('A 或 D', 'A / D') : ''))
   const detail = prep || (s.armored ? s.armorHint : s.rescue ? '挡住即可回血' : '')
   return [title + (detail ? '   ·   ' + detail : ''), text, green ? 'mint' : 'gold', remain]
 }
@@ -111,7 +112,7 @@ export function fightPrompt(s) {
     return ['终结连打   × ' + s.barrageHits, '连点' + (parts[s.ring] || '') + '红圈', 'red', s.ringTimeFraction]
   }
   if (s.phase === 'FINISH') return ['终结一拳   ·   ' + ticks(s.finishLeft),
-    Math.max(s.holdL, s.holdR) >= .3 ? '松开鼠标，终结对手' : '长按鼠标 0.3 秒后松开', 'gold', s.finishLeft / 10]
+    Math.max(s.holdL, s.holdR) >= .3 ? '松开鼠标，终结对手' : '长按左键或右键 0.3 秒后松开', 'gold', s.finishLeft / 10]
   if (s.surge) return bossPrompt(s.surge)
   if (s.canSkip) return ['按 Enter 跳过   ·   稍后自动重试', lessons[s.lesson], 'gold']
   if (s.stun > 0) return ['眩晕   ' + s.shakes + ' / 6   ·   ' + ticks(s.stun), '交替按 A 和 D 挣脱', 'red', s.shakes / 6]
@@ -134,12 +135,12 @@ export function fightPrompt(s) {
   if (s.transforming) return ['变形中', s.level === 22 ? '抢先出拳' : '等待变形结束', 'gold', s.transformProgress]
   if (s.domain) return ['破域   ' + s.domainEnergy + ' / 6', s.readRings ? '打红圈或完美闪避攒点' : '格挡、打断或完美闪避攒点', 'gold']
   if (s.overtime) return ['加时', '先打中空当的一方获胜', 'red']
-  if (s.canDash) return ['追击机会', '点击鼠标，直拳追上', 'mint']
+  if (s.canDash) return ['追击机会', '瞄准奶蛙，点按直拳追上', 'mint']
   if (s.drill === 'GUARD') return ['绕过护架', '瞄准肚皮，点击鼠标', 'mint']
   if (s.drill === 'READ') return ['红黄攻防', '松开按键，等下一拍', 'gold']
   if (s.nextPunch && (s.comboStep > 0 || s.drill === 'FREE')) return [
     s.comboAim ? parts[s.comboAim] + '命中加成' : '推荐连招', punch(s.nextPunch, s.nextLeft), 'mint', s.comboStep ? s.comboRemaining : undefined]
-  if (s.aura > 0) return ['拳域   ·   ' + ticks(s.aura), s.realmReady ? '蓄力击中空当，触发破晓拳' : '每拳都算重拳', 'gold', s.aura / 5]
+  if (s.aura > 0) return ['拳域   ·   ' + ticks(s.aura), s.realmReady ? '瞄准空当，长按松开打破晓拳' : '快速点按，每拳都算重拳', 'gold', s.aura / 5]
   if (s.canUnleash) return ['能量已满', '按空格开启拳域', 'gold']
   if (s.weakPhaseTarget) return ['对手虚弱', '抢攻' + parts[s.weakPhaseTarget], 'gold']
   if (s.rallyTip) return ['观察对手', s.rallyTip, 'mint']
@@ -147,28 +148,53 @@ export function fightPrompt(s) {
   if (s.armor > 0) return ['护甲   × ' + s.armor, '长按松开，重击' + (parts[s.armorPart] || '') + '破甲', 'gold']
   if (s.boss && s.echoRead) return ['拳路被识破', '换手或换拳型', 'red']
   if (s.weak) return ['弱点   ·   ' + parts[s.weak], '瞄准菱形，长按松开打重拳', 'gold']
-  return ['寻找空当', '瞄准奶蛙，点击出拳', 'mint']
+  return ['寻找空当', '瞄准奶蛙，点击左键或右键', 'mint']
 }
 
 function vitals(id, a, b) {
   const sub = (k, label) => '<div class="nq-sub"><em>' + label + '</em><span><i data-h="' + id + k +
     '"></i></span><strong data-h="' + id + k + 'n"></strong></div>'
-  return '<section class="nq-side nq-' + id + '">' +
+  return '<section class="nq-side nq-' + id + '" data-h="' + id + '">' +
     '<div class="nq-team"><b data-h="' + id + 'name"></b><span data-h="' + id +
     'score"></span><strong data-h="' + id + 'hp"></strong></div>' +
-    '<div class="nq-life"><i data-h="' + id + 'life"></i></div><div class="nq-stats">' +
+    '<div class="nq-life"><span data-h="' + id + 'loss"></span><i data-h="' + id + 'life"></i></div><div class="nq-stats">' +
     sub('a', a) + sub('b', b) + '</div></section>'
+}
+
+function instruction(id, prefix) {
+  return '<div class="nq-' + id + ' nq-prompt" data-h="' + id + '"><div class="nq-ink">' +
+    '<i class="nq-badge" data-h="' + prefix + 'badge" aria-hidden="true"></i>' +
+    '<b data-h="' + prefix + 'caption"></b><strong data-h="' + prefix + 'instruction"></strong>' +
+    '<div class="nq-track" data-h="' + prefix + 'track"><i data-h="' + prefix + 'fill"></i>' +
+    '<span data-h="' + prefix + 'perfect"></span></div></div></div>'
+}
+
+function actionBadge(s) {
+  if (s.phase === 'INTRO' || s.resuming || s.phase === 'VICTORY' && !s.won) return 'frog'
+  if (s.phase === 'VICTORY' || s.phase === 'IMPACT' || s.rushComplete || s.practicePassed) return 'cup'
+  if (s.phase === 'FINISH' || s.follow === 'TARGET') return 'charge'
+  if (s.surge) return ({RIFT:'dodge', ORBIT:'block', ECHO:'punch'})[s.surge.kind] || 'target'
+  if (s.readRing === 'HIT' || s.phase === 'BARRAGE' || s.follow === 'RUSH') return 'target'
+  if (s.readRing === 'EVADE' || s.stun > 0 || s.teaching && [3,4].includes(s.lesson)) return 'dodge'
+  if (s.qte > 0 || s.teaching && s.lesson === 2) return 'block'
+  if (s.nextPunch && (s.comboStep > 0 || s.drill === 'FREE' || s.follow === 'SEQUENCE'))
+    return s.nextPunch === 'UPPER' || s.nextPunch === 'CHARGE' ? 'charge' : 'punch'
+  if (s.counter > 0 || s.taunting || s.weak || s.teaching && s.lesson === 5) return 'target'
+  if (s.armor > 0 || s.teaching && [1,6].includes(s.lesson) || s.canUnleash || s.aura > 0) return 'charge'
+  return 'punch'
 }
 
 const plate = vitals('you', '耐力', '能量') + vitals('foe', '破韧', '怒气') +
   '<div class="nq-clock" data-h="clock"></div>' +
   '<div class="nq-shield nq-l" data-h="left">Q</div><div class="nq-shield nq-r" data-h="right">E</div>' +
   '<div class="nq-evade" data-h="evade"></div>' +
-  '<div class="nq-keys"><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 闪避　<kbd>Q</kbd><kbd>E</kbd> 格挡</div>' +
-  '<div><kbd>空格</kbd> 拳域　<kbd>T</kbd> 挑衅　<kbd>Esc</kbd> 暂停</div></div>' +
-  '<div class="nq-note" data-h="note"></div>' +
-  '<div class="nq-tip" data-h="tip"><b data-h="caption"></b><strong data-h="instruction"></strong>' +
-  '<div class="nq-track" data-h="track"><i data-h="fill"></i><span data-h="perfect"></span></div></div>' +
+  '<div class="nq-keys"><i class="nq-badge" data-icon="keyboard"></i><div><kbd>A</kbd> 左闪　<kbd>S</kbd> 下闪　<kbd>D</kbd> 右闪</div>' +
+  '<div><kbd>Q</kbd> 左防　<kbd>E</kbd> 右防　<kbd>T</kbd> 挑衅</div>' +
+  '<div><kbd data-key=" ">空格</kbd> 拳域　 <kbd>Esc</kbd> 暂停</div></div>' +
+  '<div class="nq-mousepad"><i class="nq-badge" data-icon="mouse"></i><div class="nq-note"><div class="nq-goals" data-h="note"></div>' +
+  '<div class="nq-mouse"><kbd data-key="L">左键</kbd> / <kbd data-key="R">右键</kbd> 点击直拳</div>' +
+  '<div>长按松开勾拳　加 <kbd>W</kbd> 或上划出上勾拳</div></div></div>' +
+  instruction('tip', '') + instruction('call', 'side') +
   '<div class="nq-tag" data-h="tag"></div><div class="nq-effect" data-h="effect"></div>' +
   '<div class="nq-kanji" data-h="chant" lang="ja"></div>' +
   '<div class="nq-pop" data-h="pop"></div><div class="nq-flash" data-h="flash"></div>'
@@ -181,6 +207,48 @@ function fill(el, n) {
   const value = 'scaleX(' + meter(n).toFixed(4) + ')'
   if (el.style.transform !== value) el.style.transform = value
 }
+function vitality(el, team, next, prev) {
+  const loss = el[team + 'loss']
+  if (prev == null || next !== prev) {
+    loss.classList.toggle('drain', next < prev)
+    fill(loss, next)
+    fill(el[team + 'life'], next)
+  }
+}
+function punchIn(node, scale = 1.13) {
+  if (!node.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  node.animate([{scale: String(scale)}, {scale:'1'}], {duration:175, easing:'ease-out'})
+}
+const textWidth = t => String(t || '').replace(/\s+/g,' ').replace(/[\x00-\x7f]{1,2}/g,'x').length
+
+function showPrompt(el, id, prefix, info, perfect, animated, counted) {
+  const [caption, action, tone, fraction] = info
+  const card = el[id], head = el[prefix + 'caption'], move = el[prefix + 'instruction']
+  const track = el[prefix + 'track'], zone = el[prefix + 'perfect']
+  if (head.textContent !== caption) {
+    set(head, caption)
+    card.classList.toggle('wide', textWidth(caption) > 12)
+  }
+  if (move.textContent !== action) {
+    const wrap = id === 'call' && textWidth(action) > 9
+    const cut = wrap && action?.match(/，|   (?=或   )/)
+    if (cut) {
+      const at = cut.index + cut[0].length
+      move.replaceChildren(action.slice(0,at), document.createElement('br'), action.slice(at))
+    } else set(move, action)
+    card.classList.toggle('long', wrap || (id === 'tip' && action?.length > 15))
+  }
+  if (card.dataset.tone !== tone) card.dataset.tone = tone
+  if (track.hidden !== (fraction == null)) track.hidden = fraction == null
+  if (!track.hidden) {
+    fill(el[prefix + 'fill'], fraction)
+    if (zone.hidden !== !perfect) zone.hidden = !perfect
+    if (perfect) zone.style.width = perfect * 100 + '%'
+  }
+  if (animated) punchIn(move, 1.08)
+  if (counted) punchIn(head)
+}
+
 function health(hpNow, cap, shield) {
   return hp(hpNow) + ' / ' + hp(cap) + (shield > 0 ? '　盾 ' + hp(shield) : '')
 }
@@ -216,7 +284,7 @@ export class Hud {
     this.lastDigits = null
   }
 
-  score(s) {
+  score(s, fresh) {
     const e = this.el
     set(e.clock, clock(s))
     e.clock.classList.toggle('urgent', s.time <= 10 && !s.training && !s.overtime && s.phase === 'FIGHT')
@@ -226,8 +294,11 @@ export class Hud {
     set(e.foescore, s.enemyScore + ' 分')
     set(e.youhp, health(s.hp, s.maxHp, s.shield))
     set(e.foehp, health(s.enemyHp, s.maxEnemyHp, s.foeShield))
-    fill(e.youlife, s.hp / s.maxHp)
-    fill(e.foelife, s.enemyHp / s.maxEnemyHp)
+    vitality(e, 'you', s.hp / s.maxHp, fresh ? null : this.last.you)
+    vitality(e, 'foe', s.enemyHp / s.maxEnemyHp, fresh ? null : this.last.foe)
+    e.youb.classList.toggle('charged', !!s.canUnleash)
+    e.youb.classList.toggle('active', s.aura > 0)
+    e.you.classList.toggle('active', s.aura > 0)
     fill(e.youa, s.stamina / 100)
     fill(e.youb, s.energy / 100)
     fill(e.foea, s.breakValue / 100)
@@ -237,8 +308,8 @@ export class Hud {
     set(e.foean, Math.floor(s.breakValue))
     set(e.foebn, Math.floor(100 * s.rage))
     for (const key of this.keys) {
-      const k = key.textContent
-      key.classList.toggle('held', k !== 'Esc' && (s.keys || '').includes(k === '空格' ? ' ' : k))
+      const k = key.dataset.key || key.textContent
+      key.classList.toggle('held', k !== 'Esc' && (s.keys || '').includes(k))
     }
     const notes = []
     if (s.practice) notes.push(s.demo || s.practiceWait > 0 ? s.practice.split('\n')[0] : s.practice)
@@ -252,14 +323,59 @@ export class Hud {
     if (!notes.length) {
       if (s.moodVisible && s.mood !== 'NORMAL') notes.push(s.mood === 'ANGRY' ? '对手发怒  ·  小心连攻' : '对手虚弱  ·  趁机反攻')
       if (s.armor > 0) notes.push((parts[s.armorPart] || '') + '护甲  × ' + s.armor)
-      if (!notes.length) notes.push('点击直拳　长按松开勾拳\n按住 W 或上划出上勾拳')
     }
     set(e.note, notes.join('\n'))
   }
 
-  prompt(s) {
-    const [caption, action, tone, fraction] = fightPrompt(s)
+  // Use the same logical pixels as the aim canvas. A side switch needs a
+  // clear advantage. Fade it in place so the card never sweeps over the ring.
+  placeCall(s, dt) {
+    const card = this.el.call
+    const w = innerWidth, h = innerHeight, u = Math.max(9, Math.min(28, w*.0112, h*.02))
+    const {nodes, focus, x:mx, y:my} = s.sight
+    const [cx, cy] = nodes.CHEST
+    const [tx, ty] = focus || nodes.CHEST
+    const half = 7.6*u, edge = half + .024*w, gap = 6.8*u
+    const y = Math.max(h*.368, Math.min(h*.55, cy*.24 + ty*.76))
+    const left = Math.max(edge, Math.min(nodes.LEFT[0], nodes.HEAD[0], cx, tx) - gap - half)
+    const right = Math.min(w-edge, Math.max(nodes.RIGHT[0], nodes.HEAD[0], cx, tx) + gap + half)
+    const prev = this.call
+    const space = (x, side) => {
+      const cursor = Math.abs(mx-x) < half+u*2 && Math.abs(my-y) < 5.2*u
+      const busy = cursor || (side === 1 && !!s.surge?.chant)
+      const room = side > 0 ? w-cx : cx
+      return room + (prev?.side === side ? w*.14 : 0) - (busy ? w*.6 : 0)
+    }
+    let side = space(left, -1) > space(right, 1) ? -1 : 1
+    if (left+half+gap > Math.min(cx,tx) && right-half-gap >= Math.max(cx,tx)) side = 1
+    if (right-half-gap < Math.max(cx,tx) && left+half+gap <= Math.min(cx,tx)) side = -1
+    const x = Math.max(edge, Math.min(w-edge, side === 1 ? right : left))
+    const flip = !prev || prev.side !== side
+    const a = flip || w !== prev.w || h !== prev.h ? 1 : 1 - Math.exp(-dt * 14)
+    const px = Math.round(x + ((prev?.x ?? x) - x) * (1-a))
+    const py = Math.round(y + ((prev?.y ?? y) - y) * (1-a))
+    if (flip) {
+      card.dataset.side = side === 1 ? 'right' : 'left'
+      if (prev && card.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        card.firstElementChild.animate([{opacity:.3, scale:'.93'},{opacity:1, scale:'1'}], {duration:125, easing:'ease-out'})
+    }
+    if (flip || px !== prev.x || py !== prev.y)
+      card.style.transform = 'translate3d('+px+'px,'+py+'px,0) translate(round(-50%,1px),round(-50%,1px))'
+    this.call = {x:px, y:py, side, w, h}
+  }
+
+  prompt(s, dt) {
+    const info = fightPrompt(s)
+    const [, action, tone] = info
     const e = this.el
+    const icon = actionBadge(s)
+    const dir = icon !== 'dodge' ? '' : s.surge?.prompt || (s.dodge === 'DUCK' ? 'DUCK' : '')
+    if (e.badge.dataset.dir !== dir) e.badge.dataset.dir = e.sidebadge.dataset.dir = dir
+    if (e.badge.dataset.icon !== icon) {
+      e.badge.dataset.icon = e.sidebadge.dataset.icon = icon
+      punchIn(e.badge, 1.23)
+      punchIn(e.sidebadge, 1.23)
+    }
     const surgeCue = s.surge?.prompt
     const active = !s.resuming && !s.demo && !s.practiceWait && s.phase === 'FIGHT' && !s.stun && !s.stiff
     const classic = active && !s.readRing && !s.surge && s.qte > 0 && !(s.teaching && s.lesson >= 3)
@@ -276,17 +392,21 @@ export class Hud {
       set(e.evade, surgeCue === 'LEFT' ? '← A' : surgeCue === 'RIGHT' ? 'D →' : 'S ↓')
       e.evade.classList.toggle('ready', !!match)
     }
-    set(e.caption, caption)
-    set(e.instruction, action)
-    if (e.tip.dataset.tone !== tone) e.tip.dataset.tone = tone
-    e.tip.classList.toggle('live', s.qte > 0 || !!s.surge?.prompt)
-    e.tip.classList.toggle('long', action?.length > 15)
-    e.track.hidden = fraction == null
-    if (fraction != null) {
-      fill(e.fill, fraction)
-      e.perfect.hidden = !s.qte || s.stiff > 0 || s.stun > 0 || !!s.surge
-      if (!e.perfect.hidden) e.perfect.style.width = meter(s.perfectWindow / s.window) * 100 + '%'
+    const perfect = s.qte && !(s.stiff > 0 || s.stun > 0 || s.surge) ? meter(s.perfectWindow / s.window) : 0
+    const key = tone + String(action).replace(/[\d.]+/g, '')
+    const counted = s.followHits > this.last.followHits || s.barrageHits > this.last.barrageHits
+    e.tip.classList.toggle('nq-timed', s.qte > 0 || !!s.surge?.prompt)
+    showPrompt(e, 'tip', '', info, perfect, key !== this.promptKey, counted)
+    const hide = !s.sight?.nodes.CHEST || s.resuming || s.demo || !!s.practiceWait ||
+      (s.phase !== 'FIGHT' && s.phase !== 'BARRAGE' && s.phase !== 'FINISH')
+    if (e.call.hidden !== !!hide) e.call.hidden = !!hide
+    if (!e.call.hidden) {
+      showPrompt(e, 'call', 'side', info, perfect, key !== this.promptKey, counted)
+      this.placeCall(s, dt)
+    } else {
+      this.call = null
     }
+    this.promptKey = key
   }
 
   // Freeze damage labels at contact in screen space. Reusing a simulation
@@ -307,11 +427,13 @@ export class Hud {
     let index = 0
     for (const [part, damage, shield, critical, practice] of s.digits) {
       const [x,y] = this.project(s, part)
-      const sign = x < .49 ? -1 : 1
+      const sign = this.call ? -this.call.side : x < .49 ? -1 : 1
       const node = document.createElement('b')
       node.className = 'nq-digit' + (critical ? ' crit' : '') + (!damage ? ' absorbed' : '')
-      node.style.left = (meter(x + sign * (.075 + index * .025)) * 100) + '%'
-      node.style.top = Math.min(77, Math.max(24, y * 100 - index * 6)) + '%'
+      const cx = (s.sight?.nodes.CHEST?.[0] ?? x * innerWidth) / innerWidth
+      const edge = sign < 0 ? Math.min(x,cx) : Math.max(x,cx)
+      node.style.left = Math.max(8, Math.min(92, edge * 100 + sign * (9 + index * 3))) + '%'
+      node.style.top = Math.min(77, Math.max(32, y * 100 - index * 6)) + '%'
       node.textContent = (damage ? (practice ? '' : '−') + damage : '') + (shield ? ' 盾−' + shield : '')
       node.onanimationend = () => node.remove()
       this.el.pop.append(node)
@@ -326,36 +448,41 @@ export class Hud {
       this.panel.hidden = !visible
       if (!visible) {
         e.pop.replaceChildren()
+        this.call = null
         this.tagTime = this.effectTime = this.flashTime = 0
       }
     }
     if (!visible) return
+    this.panel.classList.toggle('impact', s.phase === 'IMPACT')
     const old = this.last
     const fresh = s.fightId !== old.fightId
     if (fresh) {
+      this.call = null
       e.pop.replaceChildren()
       this.tagTime = this.effectTime = this.flashTime = 0
     }
-    this.score(s)
-    this.prompt(s)
+    this.score(s, fresh)
+    this.prompt(s, dt)
     this.damage(s)
     const chant = s.surge?.chant || ''
     set(e.chant, chant)
     if (chant) {
       const [x, y] = this.project(s, 'HEAD', .47, .13)
-      e.chant.style.left = Math.min(89, x * 100) + '%'
-      e.chant.style.top = Math.max(19, y * 100 - 3) + '%'
+      e.chant.style.left = Math.min(89, Math.max(77, x * 100)) + '%'
+      e.chant.style.top = Math.min(46, Math.max(19, y * 100 - 3)) + '%'
     }
     if (!fresh && s.cueId !== old.cueId) {
       const label = feedback(s)
       if (label) {
         this.tagTime = .64
         set(e.tag, label)
+        punchIn(e.tag, 1.25)
       }
     }
     if (!fresh && s.effectId !== old.effectId && s.effect) {
       this.effectTime = 1.15
       set(e.effect, s.effect)
+      punchIn(e.effect, 1.2)
     }
     if (!fresh && s.playerHurtId !== old.playerHurtId) this.flashTime = .31
     this.flashTime = Math.max(0, this.flashTime - dt)
@@ -364,6 +491,7 @@ export class Hud {
     e.flash.style.opacity = meter(this.flashTime / .31)
     e.tag.style.opacity = s.surge ? 0 : meter(this.tagTime / .19)
     e.effect.style.opacity = meter(this.effectTime / .25)
-    this.last = {fightId:s.fightId, cueId:s.cueId, effectId:s.effectId, playerHurtId:s.playerHurtId}
+    this.last = {fightId:s.fightId, cueId:s.cueId, effectId:s.effectId, playerHurtId:s.playerHurtId,
+      you:s.hp/s.maxHp, foe:s.enemyHp/s.maxEnemyHp, followHits:s.followHits, barrageHits:s.barrageHits}
   }
 }

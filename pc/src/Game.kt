@@ -1,6 +1,7 @@
 package dev.naiquan
 
 import java.io.File
+import java.time.LocalDate
 import kotlin.random.Random
 
 private enum class Screen {
@@ -9,6 +10,7 @@ private enum class Screen {
 }
 
 private typealias Panel = Map<String, Any?>
+private const val AIM = "移动鼠标瞄准，点左键出左拳，点右键出右拳。"
 
 internal val SoulGlove.color get() = when (this) {
     SoulGlove.PRACTICE -> "pearl"
@@ -22,7 +24,7 @@ internal val SoulGlove.color get() = when (this) {
 }
 
 internal val TrailBoss.challenge get() = when (this) {
-    TrailBoss.RIFT -> "连续闪避 10 拍，按提示用 A、D 侧闪或 S 下闪。最后一刀只劈开虚拟天空。"
+    TrailBoss.RIFT -> "连续闪避 10 拍。看箭头按 A 左闪、D 右闪或 S 下闪。"
     TrailBoss.ORBIT -> "按提示用 Q、E 或 Q + E 连挡 10 拍。单侧防守时松开另一侧。"
     TrailBoss.ECHO -> "对波开始后，瞄准光束中央，12 秒内连打 40 拳。"
 }
@@ -32,10 +34,11 @@ private fun stars(mask: Int) = listOf(1, 2, 4).joinToString("") { if (mask and i
 private fun art(level: Int, boss: TrailBoss? = null) =
     if (boss != null) "frog/trail/${boss.name.lowercase()}.glb" else "frog/${Campaign[level].form}.glb"
 
-internal class Game(dir: File) {
+internal class Game(dir: File, today: () -> Long = { LocalDate.now().toEpochDay() }) {
     private val profile = Profile(dir)
     private val trail = profile.trail
-    private val expedition = Expedition(trail, ::startTrail, ::home) { profile.readRings }
+    private val expedition = Expedition(trail, ::startTrail, ::home, today) { profile.readRings }
+    private var daily = expedition.checkIn()
     private var screen = if (profile.pending) Screen.ENDING else Screen.HOME
     private var mode = Mode.STORY
     private var level = profile.last
@@ -50,6 +53,8 @@ internal class Game(dir: File) {
     private var settled = false
     private var menuCache: Panel? = null
     private val rules get() = if (profile.readRings) "红黄攻防" else "经典格挡"
+    private val defend get() = if (profile.readRings) "红圈就打，黄圈按箭头用 A、S、D 闪避。"
+        else "看盾牌按住 Q 左防、E 右防，双盾同时按住 Q 和 E。"
     private val currentName get() = fight?.trail?.title ?: boss?.label ?: chaos?.bout?.name ?: Campaign[level].name
     private val menuPage get() = when (screen) {
         Screen.HOME, Screen.PLAY, Screen.PAUSE, Screen.RESULT -> screen.name
@@ -85,10 +90,10 @@ internal class Game(dir: File) {
         show(if (profile.pending) Screen.ENDING else Screen.HOME)
     }
 
-    private fun openTrail(gear: Boolean = false) {
+    private fun openTrail(section: Expedition.Section = Expedition.Section.ROUTE) {
         leaveBout()
         mode = Mode.EXPEDITION
-        expedition.open(gear)
+        expedition.open(section)
         show(Screen.TRAIL)
     }
 
@@ -243,6 +248,11 @@ internal class Game(dir: File) {
             }
             put("name", if (info || f != null) currentName else "本体奶蛙")
             put("page", menuPage)
+            if (info && mode == Mode.STORY && level == Campaign.mainIds.first() && profile.medals[level] and 1 == 0) {
+                put("firstBout", true)
+                put("firstRings", profile.readRings)
+                put("firstArmor", profile.medals[level] and 2 == 0)
+            }
             put("demo", practice?.showing == true)
             put("practice", practiceText())
             put("practiceWait", practice?.wait ?: 0f)
@@ -251,6 +261,8 @@ internal class Game(dir: File) {
             put("volume", profile.volume / 10f)
             put("music", profile.music / 10f)
             put("gloveColor", glove.color)
+            put("gloveName", "${glove.label}拳套")
+            put("souls", trail.soul.souls)
             put("glove", when (glove) {
                 SoulGlove.FIRE -> 0
                 SoulGlove.ICE -> 1
@@ -263,6 +275,9 @@ internal class Game(dir: File) {
             })
             put("scene", ArenaChoice.resolve(profile.arena, if (f != null || info) level else 1))
             put("menu", if (screen == Screen.PLAY) null else currentMenu())
+            put("checkedIn", daily.checkedIn)
+            put("dailyReward", daily.reward)
+            put("signStreak", daily.streak)
             put("warning", profile.warning)
             put("mirrorUnlocked", profile.awoken)
         }
@@ -320,7 +335,10 @@ internal class Game(dir: File) {
         val suffix = id.substringAfter('_')
         when (id.substringBefore('_')) {
             "home" -> home()
-            "story" -> if (id == "story") show(Screen.STORY) else choose(Mode.STORY, suffix.toInt())
+            "story" -> {
+                leaveBout()
+                if (id == "story") show(Screen.STORY) else choose(Mode.STORY, suffix.toInt())
+            }
             "secret" -> choose(Mode.SECRET, 22)
             "free" -> if (id == "free") show(Screen.FREE) else choose(Mode.FREE, suffix.toInt())
             "boss" -> choose(Mode.FREE, 1, TrailBoss.valueOf(suffix))
@@ -330,7 +348,10 @@ internal class Game(dir: File) {
             "spar" -> if (id == "spar") show(Screen.SPAR) else choose(Mode.TRAIN, suffix.toInt())
             "sparBoss" -> choose(Mode.TRAIN, 1, TrailBoss.valueOf(suffix))
             "trail" -> openTrail()
-            "gear" -> openTrail(true)
+            "gear" -> openTrail(Expedition.Section.WARDROBE)
+            "daily" -> expedition.claim(daily.date)
+            "upgrade" -> openTrail(Expedition.Section.TALENTS)
+            "shop" -> openTrail(Expedition.Section.SHOP)
             "stats" -> show(Screen.STATS)
             "gallery" -> show(Screen.GALLERY)
             "help" -> show(Screen.HELP)
@@ -376,7 +397,19 @@ internal class Game(dir: File) {
         it is Map<*, *> && it["enabled"] == true && it["id"] == id
     } == true
 
-    private fun currentMenu(): Panel = menuCache ?: when (screen) {
+    private fun currentMenu(): Panel {
+        // Keep an idle lobby current across midnight without a timer or disk reads.
+        if (screen == Screen.HOME || screen == Screen.TRAIL) {
+            val current = expedition.checkIn()
+            if (daily != current) {
+                daily = current
+                menuCache = null
+            }
+        }
+        return menuCache ?: buildMenu().also { menuCache = it }
+    }
+
+    private fun buildMenu(): Panel = when (screen) {
         Screen.HOME -> lobby()
         Screen.STORY -> story()
         Screen.FREE, Screen.SPAR -> opponents(screen == Screen.SPAR)
@@ -391,7 +424,7 @@ internal class Game(dir: File) {
         Screen.RESULT -> result(requireNotNull(fight))
         Screen.ENDING -> ending()
         Screen.PLAY -> error("No menu during play")
-    }.also { menuCache = it }
+    }
 
     private fun lobby(): Panel {
         val storyLabel = when {
@@ -411,10 +444,14 @@ internal class Game(dir: File) {
             item("free", "自由对战", "已击败 $rivals/16 位对手"),
             item("gym", "训练场", "入门 · 陪练 · 连招"),
             item("trail", "无尽远征", trip, profile.awoken, "red"),
-            item("gear", "拳套养成", "${trail.soul.glove.label} · ${trail.soul.souls} 蛙魂"),
+            item("gear", "我的拳套", "${trail.soul.glove.label} · ${trail.soul.perk.label}"),
             item("stats", "战绩图鉴", "${profile.played} 场 · ${profile.won} 胜"),
             item("help", "玩法说明", "键位与攻防技巧"),
-            item("settings", "游戏设置", "画面 · 声音 · 攻防")
+            item("settings", "游戏设置", "画面 · 声音 · 攻防"),
+            item("daily", "每日签到", daily.description, daily.available, "gold"),
+            item("upgrade", "蛙魂升级", "天赋 ${(0..2).sumOf(trail.soul::level)}/9 · 专长", accent = "green"),
+            item("shop", "拳套商店", "已拥有 ${SoulGlove.entries.count(trail.soul::owns)}/${SoulGlove.entries.size}"),
+            item("lesson", "新手教学", "跟着提示练习出拳和闪避")
         ), back = "", detail = profile.warning)
     }
 
@@ -475,11 +512,11 @@ internal class Game(dir: File) {
             list.sortedByDescending { it["enabled"] == true })
     }
 
-    private fun training(): Panel = menu("训练场", "专项训练 ${profile.learned.countOneBits()} / ${GymSkill.entries.size}  ·  Enter 跳过示范",
+    private fun training(): Panel = menu("训练场", "专项训练 ${profile.learned.countOneBits()} / ${GymSkill.entries.size}  ·  先看示范再跟练，Enter 跳过示范",
         buildList {
-            add(item("lesson", "基础教学", if (profile.tutorial) "重温基础操作" else "从第一拳开始", accent = "gold"))
-            add(item("spar", "自由陪练", "选择对手，反复练习", accent = "green"))
-            GymSkill.entries.forEach { s ->
+            add(item("lesson", "新手教学", if (profile.tutorial) "重温出拳、防守和闪避" else "第一次玩从这里开始", accent = "gold"))
+            add(item("spar", "自由陪练", "不限时、不扣血，Esc 退出练习", accent = "green"))
+            GymSkill.entries.sortedByDescending { it == GymSkill.READ }.forEach { s ->
                 val done = profile.learned and s.mask != 0
                 add(item("drill_${s.name}", s.title + if (done) "  ✓" else "", s.call, accent = if (done) "green" else ""))
             }
@@ -538,7 +575,11 @@ internal class Game(dir: File) {
                 val earned = profile.medals[level]
                 val a = if (earned and 2 != 0) "★" else "☆"
                 val c = if (earned and 4 != 0) "★" else "☆"
-                "$a ${b.a.label}    $c ${b.b.label}\n${b.guideFor(earned, profile.readRings)}\n${records(level)}"
+                val goals = "$a ${b.a.label}    $c ${b.b.label}"
+                if (level == Campaign.mainIds.first() && earned and 1 == 0) {
+                    val tip = if (earned and 2 == 0) "先打肚皮破甲。" else "直拳打肚皮，再按住 W 长按出上勾拳。"
+                    "$AIM\n$defend$tip\n$goals"
+                } else "$goals\n${b.guideFor(earned, profile.readRings)}\n${records(level)}"
             }
             level == 22 -> "它会模仿沿途遇见的奶蛙。观察姿态变化，趁切换形态时抢攻。"
             else -> b.guideFor(0, profile.readRings)
@@ -546,21 +587,21 @@ internal class Game(dir: File) {
         return menu(currentName, sub,
             listOf(item("fight", if (mode == Mode.SECRET) "接受挑战" else "开始对战",
                 "对手生命 ${b.health} · ${b.duration.toInt()} 秒", accent = "gold"),
-                item("rings", rules, "切换攻防规则")),
+                item("rings", rules, if (profile.readRings) "切换为经典格挡" else "切换为红黄攻防")),
             detail = detail, art = art(level, rival))
     }
 
-    private fun help(): Panel = menu("玩法说明", "移动鼠标瞄准，松开鼠标按键出拳",
+    private fun help(): Panel = menu("玩法说明", AIM,
         listOf(
-            item("gym", "去训练场", "随时按 Esc 暂停", accent = "gold"),
-            item("rings", rules, "点击切换攻防规则"),
-            item("drill_HEAVY", "直拳与勾拳", "点按左、右键出对应直拳。按住 0.18 秒松开出同侧勾拳，0.3 秒蓄满。"),
-            item("drill_SPRING", "上勾拳", "长按时按住 W 或向上划动，瞄准后松开。直拳接上勾可打出肚皮弹簧。"),
-            item("drill_READ", "闪避与格挡", "A 左闪，S 下闪，D 右闪。Q 防左，E 防右。双防同时按 Q 和 E。"),
-            item("lesson", "识别攻防提示", "红圈要打，黄圈要闪，金圈能反击。经典格挡看盾牌方向防守，等金段再按。"),
-            item("drill_ESCAPE", "摆脱眩晕", "交替按 A、D 或交替点击左右键，累计 6 次。按住 T 挑衅对手。"),
-            item("drill_FINISH", "拳域与终结", "能量满时按空格展开拳域。击倒后按提示连打，蓄力 0.3 秒再松开打出终结拳。")
-        ))
+            item("lesson", "新手教学", "跟练出拳、防守和闪避。Esc 暂停。", accent = "gold"),
+            item("gym", "训练场", "选一招看示范，或找奶蛙陪练。"),
+            item("rings", "当前 · $rules", "${defend}点击切换规则。"),
+            item("drill_READ", "看圈攻防", "打红圈，黄圈按 A 左闪、S 下闪或 D 右闪，金圈出现就反击。"),
+            item("drill_HEAVY", "左右勾拳", "长按左键或右键 0.18 秒后松开，按满 0.3 秒出蓄力拳。"),
+            item("drill_SPRING", "上勾拳", "按住 W，长按鼠标键再松开。也可以长按时向上划。"),
+            item("drill_ESCAPE", "摆脱眩晕", "交替按 A、D 或交替点击左右键，共 6 次。"),
+            item("drill_FINISH", "拳域与终结", "能量满按空格。击倒后连打，最后长按到拳套亮金再松开。")
+        ), detail = "Q 左防 · E 右防 · Q + E 双防 · 按住 T 挑衅")
 
     private fun settings(): Panel = menu("游戏设置", "设置会自动保存在本机",
         listOf(
@@ -581,6 +622,7 @@ internal class Game(dir: File) {
             practice != null -> practice!!.skill.call
             f.phase == Phase.INTRO -> "继续后按 Enter 跳过入场。"
             f.resolved -> "胜负已定，终结阶段只追加技巧分。"
+            mode == Mode.LESSON -> f.lessonAction(null, false)
             else -> f.opponentGuide()
         }
         val goals = if (mode == Mode.STORY) "\n${f.goalText(f.bout.a)}    ${f.goalText(f.bout.b)}" else ""
@@ -594,13 +636,23 @@ internal class Game(dir: File) {
                 val forfeit = f.trail?.master == true && !f.resolved
                 add(item("home", if (forfeit) "认输并返回主页" else "返回主页",
                     if (forfeit) "抢店失败，本次远征结束" else "", accent = if (forfeit) "red" else ""))
-            }, detail = "$tip$goals\nA / S / D 闪避  ·  Q / E 防守  ·  长按勾拳  ·  W + 长按上勾")
+            }, detail = "$tip$goals\n点左、右键出拳 · 长按勾拳 · W + 长按上勾\nA 左闪 · S 下闪 · D 右闪 · Q 左防 · E 右防")
     }
 
     private fun result(f: Fight): Panel {
+        if (mode == Mode.LESSON) {
+            val next = profile.last
+            return menu("新手教学完成", "${defend}看到金圈就反击。", listOf(
+                if (profile.medals[next] and 1 == 0)
+                    item("story_$next", "挑战剧情第 ${Campaign.number(next)} 关", Campaign[next].name, accent = "gold")
+                else item("story", "前往剧情模式", "选择关卡重温战斗", accent = "gold"),
+                item("retry", "再练一次"),
+                item("select", "返回训练场"),
+                item("home", "返回主页")
+            ))
+        }
         val story = mode == Mode.STORY
         val title = when {
-            mode == Mode.LESSON -> "基础教学完成"
             f.won -> "获胜  ·  $currentName"
             else -> "惜败  ·  $currentName"
         }
@@ -623,7 +675,7 @@ internal class Game(dir: File) {
                 if (f.won && (mode == Mode.CHAOS || mode == Mode.ENDLESS))
                     add(item("next", "下一场", accent = "gold"))
                 add(item("retry", "再来一局", accent = if (!f.won) "gold" else ""))
-                add(item("select", if (mode == Mode.LESSON || mode == Mode.TRAIN) "返回训练场" else "重新选关"))
+                add(item("select", if (mode == Mode.TRAIN) "返回训练场" else "重新选关"))
             }
             add(item("home", "返回主页"))
         }, detail = detail)

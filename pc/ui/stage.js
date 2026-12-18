@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { surgeAim } from './surge.js';
+import { KnockoutFx, followShot } from './knockout.js';
 
 const V = THREE.Vector3;
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
@@ -350,6 +351,7 @@ export class Stage {
         this.wash = floorLight(this.world, map, 5.9, 5.9, 0xffc786, .22, true);
         this.shadow = floorLight(this.world, map, 1.62, 1.14, 0x0a0315, .82, false);
         this.sparks = new Sparks(scene, map);
+        this.knockout = new KnockoutFx(scene);
         this.hands = [-1, 1].map(side => new Hand(side, this.foreground, map));
         boxingRing().then(ring => {
             this.ring = ring;
@@ -398,7 +400,7 @@ export class Stage {
         // Off-axis framing keeps the hero frontal beside both widths of menu.
         const low = s.foe === 4 && !s.boss;
         const wide = s.boss || s.foe === 8 || s.foe === 12;
-        const fov = bout ? 50 : wide ? 51 : 46;
+        const fov = s.knockout ? s.knockout.fov : bout ? 50 : wide ? 51 : 46;
         const film = -offset * c.getFilmWidth() * c.aspect * Math.tan(fov * Math.PI / 360);
         if (c.fov !== fov || c.filmOffset !== film || c.aspect !== this.aspect) {
             c.fov = fov;
@@ -406,7 +408,9 @@ export class Stage {
             c.updateProjectionMatrix();
             this.aspect = c.aspect;
         }
-        if (bout) {
+        if (s.knockout) {
+            followShot(c, s.knockout);
+        } else if (bout) {
             c.position.set(.24 * this.lean, 1.25 - .25 * this.duck + .004 * bob,
                 2.25 + .085 * this.bump - .036 * this.kick);
             const y = s.surge ? surgeAim(s) : low ? .615 : .91;
@@ -421,6 +425,7 @@ export class Stage {
         c.updateMatrixWorld(true);
         this.foreground.position.copy(c.position);
         this.foreground.quaternion.copy(c.quaternion);
+        if (s.knockout) this.foreground.translateY(-.51 * smoothstep(s.knockout.t, .21, .43));
     }
 
     update(s, dt, time) {
@@ -431,7 +436,7 @@ export class Stage {
         const t = this.now;
         const id = venueFor(s, bout);
         if (this.wanted !== id) this.venue(id);
-        this.world.visible = !s.surge || s.surge.retreating || !bout;
+        this.world.visible = !s.knockout?.sky && (!s.surge || s.surge.retreating || !bout);
         if (this.ring) this.ring.visible = id !== 23 && id !== 24 && id !== 25;
         this.dust.visible = id !== 6 && id !== 17;
         this.dust.position.set(.23 * Math.sin(t * .66), .24 * Math.sin(t * .53), 0);
@@ -475,7 +480,8 @@ export class Stage {
         this.hurt = s.playerHurtId;
         this.blocked = s.playerBlockId;
         this.aimCamera(s, bout, dt);
-        this.foreground.visible = bout;
+        this.knockout.update(s, this.camera);
+        this.foreground.visible = bout && !s.knockout?.sky;
         if (bout && !paused) {
             for (const hand of this.hands) hand.update(s, this.camera, dt, t, block, this.sparks);
             this.sparks.update(dt);

@@ -65,6 +65,7 @@ internal fun fightState(f: Fight): Map<String, Any?> = with(f) {
         "rushComplete" to rushComplete, "rushPreview" to rushPreview, "rushProgress" to rushProgress,
         "barrageRising" to barrageRising, "barrageRise" to barrageRise,
         "barragePreview" to barragePreview, "barrageHits" to barrageHits,
+        "allRings" to allRings, "finisherPower" to finisherPower,
         "barrageLeft" to barrageLeft, "finishLeft" to finishLeft,
         "ring" to ring, "ringIndex" to ringIndex, "ringTimeFraction" to ringTimeFraction,
         "targetFrom" to targetFrom, "targetTo" to targetTo, "targetT" to targetT,

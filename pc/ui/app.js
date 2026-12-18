@@ -56,6 +56,7 @@ function accept(result,clicked=false){
       if(current?.page!=='PAUSE')sound.play('start')
     }
   }
+  if(result.page==='HOME')day=new Date().toDateString()
   current=result
   if(changed||clicked){
     menu.show(current)
@@ -73,7 +74,15 @@ async function request(line,clicked=false){
     if(nextAction) {const id=nextAction;nextAction='';action(id)}
   }
 }
-let lastClick=0
+let day='', midnight, lastClick=0
+function checkDate(){
+  clearTimeout(midnight)
+  const now=new Date()
+  if(!busy && !inMirror && current?.page==='HOME' && day!==now.toDateString())request('s',true)
+  midnight=setTimeout(checkDate,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime()-now.getTime()+200)
+}
+window.addEventListener('focus',checkDate)
+checkDate()
 function action(id){
   if(!id||fatal||inMirror)return
   if(id==='mirror' && current.mirrorUnlocked && !playing()){
@@ -86,7 +95,7 @@ function action(id){
   }
   if(id==='quit'||id==='fullscreen'){window.ring.window(id);return}
   if(busy){if(playing() && !nextAction)nextAction=id;return}
-  if(!playing() && id!=='back' && performance.now()-lastClick<145)return
+  if(!playing() && id!=='back' && performance.now()-lastClick<(/_(equip|upgrade|forfeit)$/.test(id)?340:145))return
   lastClick=performance.now()
   if(id!=='pause')sound.play(id==='back'?'back':'click')
   reset()

@@ -6,6 +6,11 @@ const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms))
 module.exports = async (win, data) => {
   const web=win.webContents
   web.setAudioMuted(true)
+  // Let the compositor present frames without displaying or focusing the test window.
+  win.setSkipTaskbar(true)
+  win.setOpacity(0)
+  win.showInactive()
+  if(process.argv.includes('--small'))win.setContentSize(880,550)
   const log=[], errors=[]
   const output=path.join(data,'checks')
   fs.mkdirSync(output,{recursive:true})
@@ -55,11 +60,26 @@ module.exports = async (win, data) => {
     const seeded=await read('checkState.testProfile')
     const gpu=await read(`(()=>{const gl=document.querySelector('#world').getContext('webgl2');const ext=gl.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL 2'})()`)
     console.log('Device',gpu)
+    const wallet=await read('checkState.souls+checkState.dailyReward')
+    if(await read('!checkState.checkedIn')){
+      await click('daily')
+      await wait('checkState.checkedIn && document.querySelector("[data-id=daily]").disabled')
+      assert.equal(await read('checkState.souls'),wallet)
+    }
+    for(const [id,title] of [['shop','拳套商店'],['upgrade','蛙魂升级'],['gear','我的拳套']]){
+      await click(id)
+      await wait('checkState.menu?.title==='+JSON.stringify(title))
+      await sleep(390)
+      await capture(id)
+      await tap('Escape')
+      await wait('checkState.page==="HOME"')
+    }
     await click('free')
     await wait('checkState.menu?.title==="自由对战"')
     const count=await read('checkState.menu.items.filter(b=>/^(free_|boss_)/.test(b.id)&&b.enabled).length')
     assert.equal(count,seeded?16:0)
     assert.equal(await read("Array.from(document.querySelectorAll('.card')).filter(b=>b.scrollHeight>b.clientHeight+1).length"),0)
+    await sleep(290)
     await capture('roster')
     if(seeded){
       await click('boss_RIFT')
@@ -73,7 +93,12 @@ module.exports = async (win, data) => {
     await wait('checkState.page==="PLAY" && checkState.ready')
     await tap('Enter')
     await wait('checkState.phase==="FIGHT"')
-    await wait('checkState.phaseTime>.35'); await capture('fight')
+    await wait('checkState.phaseTime>.35 && !document.querySelector(".nq-call").hidden')
+    assert(await read(`(()=>{
+      const text=id=>document.querySelector('[data-h="'+id+'"]').textContent
+      return ['caption','instruction'].every(k=>text(k) && text(k)===text('side'+k))
+    })()`),'Mismatched combat prompts')
+    await capture('fight')
     await stroke(0,0,'BELLY')
     await wait('checkState.hitId>0 && checkState.hitMotion==="JAB"')
     await key('W')
@@ -89,6 +114,7 @@ module.exports = async (win, data) => {
     }
     await tap('Escape')
     await wait('checkState.page==="PAUSE"')
+    await sleep(300)
     await capture('pause')
     await click('home')
     await wait('checkState.page==="HOME"')
@@ -114,6 +140,7 @@ module.exports = async (win, data) => {
       await wait('checkState.page==="HOME"')
       await click('trail')
       await wait('checkState.page==="MENU"')
+      await sleep(300)
       await capture('expedition')
     }
     assert.deepEqual(errors,[])

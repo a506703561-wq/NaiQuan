@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { surgePose } from './surge.js';
+import { finishShot } from './knockout.js';
 
 // Metres, +Z towards the player. Directions and target labels are player-relative.
 // The simulation owns all contacts, timers and decisions. A pose only moves the
@@ -354,11 +355,29 @@ function poseBody(rig, s, dt, t, hit) {
       roll -= .078*wave(c,.04,.45,2.32);
       pos.z -= .066*wave(c,2.49,2.68,2.98);
     }
+  } else if (s.knockout) {
+    const shot = s.knockout;
+    pos.set(shot.x, shot.y, shot.z);
+    // The same centre-of-mass pivot as a body shot, even on the short form.
+    pitch -= shot.pitch;
+    roll += shot.roll;
+    press += shot.press;
   } else if (knockout) {
     const fly = ease(clock,.1,.96);
     pos.y += .47*arc(fly);
     pos.z -= 1.32*fly;
     roll += 2*PI*fly;
+  } else if (s.phase==='VICTORY' && s.ko && s.won && !s.training && !s.boss &&
+      (s.page==='PLAY' || s.page==='PAUSE') && clock<.72) {
+    // Return to the original dazed stance over RingWorld's 0.72 s recovery.
+    // Leave boss defeat scenes free to stage their own actors and props.
+    const drop = min(1,clock/.46), bounce = clamp((clock-.46)/.24,0,1);
+    const travel = 1-ease(clock,.19,.72);
+    pos.y += 2.55*(1-drop*drop)+.164*arc(bounce);
+    pos.z -= 1.39*travel;
+    roll += (s.punchLeft ? 1 : -1)*1.13*(1-ease(clock,.07,.46));
+    pitch -= .24*travel;
+    press += .225*wave(clock,.397,.46,.55)-.055*wave(clock,.46,.565,.71);
   } else {
     pos.x += (s.side || 0)+hit.shift*weight;
     pos.z += -(s.distance || 0) + .125*drive-.071*hit.kick*weight;
@@ -762,6 +781,7 @@ export class Fighter {
   }
 
   update(s, dt, time) {
+    s.knockout = finishShot(s);
     const boss = ['ECHO','RIFT','ORBIT'].includes(s.boss) ? s.boss : null;
     const merge = s.phase==='INTRO' && s.level===21 && !boss;
     const fused = merge && s.phaseTime>=7.5 && s.phaseTime<11.67;
